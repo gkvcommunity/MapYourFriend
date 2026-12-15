@@ -6,94 +6,286 @@
 <title>India Friends Network</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-*{box-sizing:border-box}body{margin:0;font:15px Arial,sans-serif;background:#f3f5f9;color:#172033}
+*{box-sizing:border-box}
+body{margin:0;font:15px Arial,sans-serif;background:#f3f5f9;color:#172033}
 header{background:#14213d;color:white;padding:18px 22px;font-size:21px;font-weight:bold}
-main{max-width:1100px;margin:22px auto;padding:0 14px;display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
-section{background:white;border-radius:14px;padding:17px;box-shadow:0 3px 15px #0000000c}
-h2{font-size:18px;margin:0 0 12px}p{color:#667085;font-size:13px;line-height:1.5}
-#map{height:560px;border-radius:10px;overflow:hidden}
+main{max-width:1150px;margin:22px auto;padding:0 14px;display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+section{background:white;border-radius:14px;padding:17px;box-shadow:0 3px 15px #0000000c;min-width:0}
+h2{font-size:18px;margin:0 0 12px}
+p{color:#667085;font-size:13px;line-height:1.5}
+#map{height:560px;border-radius:10px;overflow:hidden;background:#e8edf5}
 label{display:block;font-weight:bold;font-size:13px;margin:11px 0 5px}
-input,select{width:100%;padding:10px;border:1px solid #d6dbe5;border-radius:8px;font-size:14px}
+input,select{width:100%;padding:11px;border:1px solid #d6dbe5;border-radius:8px;font-size:14px;background:white}
 button{border:0;border-radius:8px;background:#315efb;color:white;padding:11px 14px;font-weight:bold;cursor:pointer;margin-top:12px}
+button:disabled{opacity:.55;cursor:not-allowed}
 button.secondary{background:#e9edff;color:#2448c7}
-button.remove{background:#fff0f0;color:#b42318;padding:6px 9px;margin:0}
+button.danger{background:#fff0f0;color:#b42318}
 .actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
-#profile,#joinBox{display:none}.friend{display:flex;align-items:center;gap:9px;border-top:1px solid #eee;padding:10px 0}
-.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#e9edff}
-.friend div{flex:1}.friend small{display:block;color:#667085;margin-top:3px}
-.note{font-size:12px;background:#fff8e7;padding:11px;border-radius:8px;color:#755515;margin-top:14px}
-@media(max-width:760px){main{grid-template-columns:1fr}#map{height:430px}}
+.hidden{display:none!important}
+.friend{display:flex;align-items:center;gap:10px;border-top:1px solid #eee;padding:10px 0}
+.avatar{width:39px;height:39px;flex:0 0 39px;border-radius:50%;display:grid;place-items:center;background:#e9edff;color:#2448c7;font-weight:bold;font-size:16px}
+.friend-info{flex:1;min-width:0}.friend small{display:block;color:#667085;margin-top:3px}
+.note{font-size:12px;background:#fff8e7;padding:11px;border-radius:8px;color:#755515;margin-top:14px;line-height:1.5}
+.status{font-size:13px;padding:10px;border-radius:8px;margin:10px 0;background:#eef4ff;color:#2448c7;line-height:1.45}
+.status.error{background:#fff0f0;color:#b42318}.status.success{background:#ecfdf3;color:#067647}
+hr{border:0;border-top:1px solid #eee;margin:18px 0}
+.member-count{font-size:12px;color:#667085;margin-left:5px}
+#inviteLink{font-size:12px}
+@media(max-width:760px){main{grid-template-columns:1fr;margin:14px auto}#map{height:430px}header{font-size:19px}}
 </style>
 </head>
 <body>
 <header>🗺️ India Friends Network</header>
 <main>
 <section>
- <h2>Friends across India</h2>
- <p>Satellite view • Tap a marker to see a friend's profile.</p>
+ <h2>My friends across India</h2>
+ <p>Your personal map. It shows you and the friends directly connected to your account.</p>
  <div id="map"></div>
+ <p id="mapCaption">Sign in to load your personal network map.</p>
 </section>
 <section>
- <div id="setup">
-  <h2>Create your account</h2>
-  <p>Set up your profile first. This demo saves data only in this browser.</p>
-  <form id="ownerForm">
-   <label>Your name</label><input id="ownerName" required maxlength="50" placeholder="Your name">
-   <label>Your city</label><input id="ownerCity" required maxlength="60" placeholder="e.g. Godda">
-   <label>Your state</label><select id="ownerState" required></select>
-   <button type="submit">Create my profile</button>
+ <div id="authPanel">
+  <h2>Welcome to the network</h2>
+  <p>Create an account or sign in. Use an email address you can access.</p>
+  <div class="actions">
+   <button type="button" id="showSignup">Create account</button>
+   <button type="button" class="secondary" id="showLogin">Sign in</button>
+  </div>
+  <form id="signupForm">
+   <label>Your name</label><input id="signupName" required maxlength="50" autocomplete="name" placeholder="Your name">
+   <label>Email</label><input id="signupEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+   <label>Password (at least 8 characters)</label><input id="signupPassword" type="password" required minlength="8" autocomplete="new-password">
+   <button type="submit" id="signupButton">Create account</button>
   </form>
+  <form id="loginForm" class="hidden">
+   <label>Email</label><input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+   <label>Password</label><input id="loginPassword" type="password" required autocomplete="current-password">
+   <button type="submit" id="loginButton">Sign in</button>
+  </form>
+  <div id="authMessage" class="status hidden" role="status"></div>
  </div>
- <div id="profile">
+
+ <div id="profileSetup" class="hidden">
+  <h2>Complete your profile</h2>
+  <p>Add your city and state. The map uses an approximate city/state marker, not live location tracking.</p>
+  <form id="profileForm">
+   <label>Your name</label><input id="profileName" required maxlength="50">
+   <label>Your city</label><input id="profileCity" required maxlength="60" placeholder="e.g. Godda">
+   <label>Your state / UT</label><select id="profileState" required></select>
+   <button type="submit" id="saveProfileButton">Save my profile</button>
+  </form>
+  <div id="profileMessage" class="status hidden" role="status"></div>
+ </div>
+
+ <div id="dashboard" class="hidden">
   <h2 id="welcome"></h2>
-  <p>Share your invitation link. Friends can open it and add their own profile.</p>
-  <label>Your invitation link</label><input id="inviteLink" readonly>
-  <div class="actions"><button id="copyLink">Copy invitation link</button></div>
-  <hr style="border:0;border-top:1px solid #eee;margin:18px 0">
-  <h2>Invite a friend</h2>
-  <p>Anyone with your link can open the join form. Ask friends to share only a city or general area.</p>
+  <p>Your account has its own map. Friends who accept your invitation will appear here, and you will appear on their maps too.</p>
+  <label>Your invitation link</label>
+  <input id="inviteLink" readonly>
+  <div class="actions"><button id="createInvite">Create invitation link</button><button id="copyLink" class="secondary" disabled>Copy link</button></div>
+  <div id="dashboardMessage" class="status hidden" role="status"></div>
+  <hr>
+  <h2>My network <span id="memberCount" class="member-count"></span></h2>
+  <div id="members"></div>
+  <div class="actions"><button id="refreshButton" class="secondary">Refresh network</button><button id="signOutButton" class="danger">Sign out</button></div>
  </div>
- <div id="joinBox">
-  <h2>Join the network</h2>
-  <p>You were invited to join the India Friends Network. Add your own details below.</p>
-  <form id="friendForm">
-   <label>Your name</label><input id="friendName" required maxlength="50">
-   <label>Your city</label><input id="friendCity" required maxlength="60" placeholder="e.g. Jaipur">
-   <label>Your state</label><select id="friendState" required></select>
-   <label>Profile photo (optional)</label><input id="friendPhoto" type="file" accept="image/*">
-   <button type="submit">Join and add my marker</button>
-  </form>
- </div>
- <div style="margin-top:18px"><h2>Network members</h2><div id="members"></div></div>
- <div class="note"><b>Important:</b> This is a single-file demo. Profiles are saved in this browser only; invitation links do not sync people across different phones yet. A shared online database and login service are needed for that. Locations are approximate city/state markers, not live tracking.</div>
+
+ <div class="note"><b>Privacy:</b> Your profile is visible to you and your accepted friends. Invitation links should only be shared with people you trust. This site stores city/state only; it does not track live location. Never use a password you use on another important account.</div>
 </section>
 </main>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const states={
+/* Add your Supabase project URL and publishable/anon key below. Never use a service_role or secret key here. */
+const SUPABASE_URL = "https://hqftomrnhnohcshdrcbw.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxZnRvbXJuaG5vaGNzaGRyY2J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzcxNTMsImV4cCI6MjExMjkxMzE1M30.OKJGkM-t0zncd-STFW4J9ClnakpssDnh2wenb28Ic7k";
+
+const states = {
 "Andhra Pradesh":[16.5062,80.648],"Arunachal Pradesh":[27.0844,93.6053],"Assam":[26.1445,91.7362],"Bihar":[25.5941,85.1376],"Chhattisgarh":[21.2514,81.6296],"Goa":[15.4909,73.8278],"Gujarat":[23.0225,72.5714],"Haryana":[29.0588,76.0856],"Himachal Pradesh":[31.1048,77.1734],"Jharkhand":[23.3441,85.3096],"Karnataka":[12.9716,77.5946],"Kerala":[8.5241,76.9366],"Madhya Pradesh":[23.2599,77.4126],"Maharashtra":[19.076,72.8777],"Manipur":[24.817,93.9368],"Meghalaya":[25.5788,91.8933],"Mizoram":[23.7271,92.7176],"Nagaland":[25.6751,94.1086],"Odisha":[20.2961,85.8245],"Punjab":[31.1471,75.3412],"Rajasthan":[26.9124,75.7873],"Sikkim":[27.3314,88.6138],"Tamil Nadu":[13.0827,80.2707],"Telangana":[17.385,78.4867],"Tripura":[23.8315,91.2868],"Uttar Pradesh":[26.8467,80.9462],"Uttarakhand":[30.3165,78.0322],"West Bengal":[22.5726,88.3639],"Delhi":[28.6139,77.209],"Jammu and Kashmir":[34.0837,74.7973],"Ladakh":[34.1526,77.5771],"Puducherry":[11.9416,79.8083],"Chandigarh":[30.7333,76.7794],"Andaman and Nicobar Islands":[11.7401,92.6586],"Lakshadweep":[10.5667,72.6417],"Dadra and Nagar Haveli and Daman and Diu":[20.3974,72.8328]
 };
-function fillSelect(id){const s=document.getElementById(id);s.innerHTML='<option value="">Choose state</option>';Object.keys(states).sort().forEach(x=>s.add(new Option(x,x)))}
-fillSelect('ownerState');fillSelect('friendState');
-const map=L.map('map').setView([22.8,82.5],4.5);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles &copy; Esri'}).addTo(map);
-const markers=L.layerGroup().addTo(map);
-let people=[];try{people=JSON.parse(localStorage.getItem('ifn_people')||'[]')}catch(e){people=[]}
-let owner=null;try{owner=JSON.parse(localStorage.getItem('ifn_owner')||'null')}catch(e){}
-const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function render(){
- markers.clearLayers();const all=[...(owner?[owner]:[]),...people];
- all.forEach(p=>{const pt=states[p.state];if(!pt)return;L.marker(pt).addTo(markers).bindPopup('<b>'+esc(p.name)+'</b><br>'+esc(p.city)+', '+esc(p.state)+(p.photo?'<br><img src="'+p.photo+'" width="70" style="border-radius:8px;margin-top:6px">':''))});
- const box=document.getElementById('members');box.innerHTML='';
- all.forEach(p=>{const d=document.createElement('div');d.className='friend';d.innerHTML=(p.photo?'<img class="avatar" src="'+p.photo+'">':'<div class="avatar" style="display:grid;place-items:center;font-weight:bold">'+esc(p.name.charAt(0).toUpperCase())+'</div>')+'<div><b>'+esc(p.name)+'</b><small>'+esc(p.city)+', '+esc(p.state)+'</small></div>';box.appendChild(d)});
+
+const $ = id => document.getElementById(id);
+const map = L.map('map').setView([22.8,82.5],4.5);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+ maxZoom:18, attribution:'Tiles &copy; Esri'
+}).addTo(map);
+const markers = L.layerGroup().addTo(map);
+let supabaseClient = null;
+let currentUser = null;
+let currentProfile = null;
+let currentInviteToken = new URLSearchParams(location.search).get('invite');
+
+function fillStateSelect(){
+ const select=$('profileState');
+ select.innerHTML='<option value="">Choose state / UT</option>';
+ Object.keys(states).sort().forEach(name=>select.add(new Option(name,name)));
 }
-function showOwner(){document.getElementById('setup').style.display=owner?'none':'block';document.getElementById('profile').style.display=owner?'block':'none';if(owner){document.getElementById('welcome').textContent='Welcome, '+owner.name;document.getElementById('inviteLink').value=location.href.split('?')[0]+'?invite='+encodeURIComponent(owner.id)}}
-const isInvite=new URLSearchParams(location.search).has('invite');
-if(isInvite){document.getElementById('setup').style.display='none';document.getElementById('profile').style.display='none';document.getElementById('joinBox').style.display='block'}else showOwner();
-document.getElementById('ownerForm').addEventListener('submit',e=>{e.preventDefault();owner={id:'user-'+Math.random().toString(36).slice(2,9),name:ownerName.value.trim(),city:ownerCity.value.trim(),state:ownerState.value};localStorage.setItem('ifn_owner',JSON.stringify(owner));showOwner();render()});
-document.getElementById('friendForm').addEventListener('submit',e=>{e.preventDefault();const f=document.getElementById('friendPhoto').files[0];const add=photo=>{people.push({name:friendName.value.trim(),city:friendCity.value.trim(),state:friendState.value,photo:photo||''});localStorage.setItem('ifn_people',JSON.stringify(people));render();alert('Profile added in this browser demo.');e.target.reset()};if(f){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(f)}else add('')});
-document.getElementById('copyLink').addEventListener('click',async()=>{const field=document.getElementById('inviteLink');try{await navigator.clipboard.writeText(field.value);alert('Invitation link copied')}catch(e){field.select();document.execCommand('copy');alert('Invitation link copied')}});
-render();
+fillStateSelect();
+
+function showMessage(id,message,type=''){
+ const el=$(id); el.textContent=message; el.className='status'+(type?' '+type:'');
+}
+function hideMessage(id){$(id).classList.add('hidden')}
+function showPanel(id){
+ ['authPanel','profileSetup','dashboard'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+}
+function escapeHtml(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function initials(name){return String(name||'?').trim().charAt(0).toUpperCase()||'?'}
+function clearMap(){markers.clearLayers()}
+function addMarker(person,isMe=false){
+ const point=states[person.state]; if(!point)return;
+ const marker=L.marker(point).addTo(markers);
+ marker.bindPopup('<b>'+escapeHtml(person.name)+(isMe?' (You)':'')+'</b><br>'+escapeHtml(person.city)+', '+escapeHtml(person.state));
+}
+function renderMembers(friends){
+ clearMap();
+ if(currentProfile)addMarker(currentProfile,true);
+ friends.forEach(friend=>addMarker(friend));
+ $('mapCaption').textContent=(friends.length+1)+' people shown: you and '+friends.length+' connected friend(s). Markers represent approximate state/city locations.';
+ $('memberCount').textContent='('+(friends.length+1)+')';
+ const box=$('members'); box.innerHTML='';
+ const all=[...(currentProfile?[{...currentProfile,isMe:true}]:[]),...friends];
+ if(!all.length){box.textContent='No connected members yet.';return;}
+ all.forEach(person=>{
+  const row=document.createElement('div');row.className='friend';
+  const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=initials(person.name);
+  const info=document.createElement('div');info.className='friend-info';
+  const strong=document.createElement('b');strong.textContent=person.name+(person.isMe?' (You)':'');
+  const small=document.createElement('small');small.textContent=person.city+', '+person.state;
+  info.append(strong,small);row.append(avatar,info);box.appendChild(row);
+ });
+}
+
+async function loadNetwork(){
+ if(!currentUser)return;
+ const {data:edges,error:edgeError}=await supabaseClient.from('friendships').select('friend_id').eq('user_id',currentUser.id);
+ if(edgeError)throw edgeError;
+ const ids=(edges||[]).map(x=>x.friend_id);
+ let friends=[];
+ if(ids.length){
+  const {data,error}=await supabaseClient.from('profiles').select('id,name,city,state').in('id',ids);
+  if(error)throw error;
+  friends=data||[];
+ }
+ renderMembers(friends);
+}
+
+async function loadAccount(){
+ const {data:{user},error:authError}=await supabaseClient.auth.getUser();
+ if(authError)throw authError;
+ currentUser=user;
+ if(!user){currentProfile=null;showPanel('authPanel');clearMap();$('mapCaption').textContent='Sign in to load your personal network map.';return;}
+ const {data:profile,error}=await supabaseClient.from('profiles').select('id,name,city,state').eq('id',user.id).maybeSingle();
+ if(error)throw error;
+ currentProfile=profile;
+ if(!profile){
+  showPanel('profileSetup');
+  $('profileName').value=user.user_metadata?.full_name||'';
+  if(currentInviteToken)showMessage('profileMessage','You joined through an invitation. Save your profile to connect with the inviter.');
+  return;
+ }
+ showPanel('dashboard');
+ $('welcome').textContent='Welcome, '+profile.name;
+ await loadNetwork();
+ if(currentInviteToken){
+  const {error:inviteError}=await supabaseClient.rpc('accept_invitation',{p_token:currentInviteToken});
+  if(inviteError)showMessage('dashboardMessage','Your profile is ready, but the invitation could not be accepted: '+inviteError.message,'error');
+  else showMessage('dashboardMessage','Invitation accepted! You are now connected.','success');
+  currentInviteToken=null;
+  history.replaceState({},document.title,location.pathname);
+  await loadNetwork();
+ }
+}
+
+async function start(){
+ if(!window.supabase){showPanel('authPanel');showMessage('authMessage','Could not load the Supabase library. Check your internet connection and reload.','error');return;}
+ if(SUPABASE_URL.includes('PASTE_')||SUPABASE_ANON_KEY.includes('PASTE_')){
+  showPanel('authPanel');showMessage('authMessage','Add your Supabase project URL and publishable/anon key in the configuration section of this file.','error');return;
+ }
+ supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ supabaseClient.auth.onAuthStateChange((_event,_session)=>{setTimeout(()=>loadAccount().catch(e=>showMessage('authMessage',e.message,'error')),0)});
+ try{await loadAccount()}catch(e){showPanel('authPanel');showMessage('authMessage',e.message,'error')}
+}
+
+$('showSignup').addEventListener('click',()=>{$('signupForm').classList.remove('hidden');$('loginForm').classList.add('hidden');hideMessage('authMessage')});
+$('showLogin').addEventListener('click',()=>{$('loginForm').classList.remove('hidden');$('signupForm').classList.add('hidden');hideMessage('authMessage')});
+
+$('signupForm').addEventListener('submit',async e=>{
+ e.preventDefault(); if(!supabaseClient)return;
+ const button=$('signupButton');button.disabled=true;button.textContent='Creating account…';
+ try{
+  const email=$('signupEmail').value.trim();
+  const password=$('signupPassword').value;
+  const name=$('signupName').value.trim();
+  const redirect=location.origin+location.pathname+(currentInviteToken?'?invite='+encodeURIComponent(currentInviteToken):'');
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:redirect}});
+  if(error)throw error;
+  if(data.session){await loadAccount()}
+  else showMessage('authMessage','Account created. Check your email for the confirmation link, then return to this website and sign in. Keep the invitation link if someone invited you.','success');
+ }catch(err){showMessage('authMessage',err.message,'error')}
+ finally{button.disabled=false;button.textContent='Create account'}
+});
+
+$('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!supabaseClient)return;
+ const button=$('loginButton');button.disabled=true;button.textContent='Signing in…';
+ try{
+  const {error}=await supabaseClient.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});
+  if(error)throw error;
+  await loadAccount();
+ }catch(err){showMessage('authMessage',err.message,'error')}
+ finally{button.disabled=false;button.textContent='Sign in'}
+});
+
+$('profileForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!supabaseClient||!currentUser)return;
+ const button=$('saveProfileButton');button.disabled=true;button.textContent='Saving…';
+ try{
+  const profile={id:currentUser.id,name:$('profileName').value.trim(),city:$('profileCity').value.trim(),state:$('profileState').value};
+  const {error}=await supabaseClient.from('profiles').upsert(profile);
+  if(error)throw error;
+  currentProfile=profile;
+  showPanel('dashboard');$('welcome').textContent='Welcome, '+profile.name;
+  if(currentInviteToken){
+   const {error:inviteError}=await supabaseClient.rpc('accept_invitation',{p_token:currentInviteToken});
+   if(inviteError)showMessage('dashboardMessage','Profile saved, but invitation failed: '+inviteError.message,'error');
+   else showMessage('dashboardMessage','Profile saved and invitation accepted!','success');
+   currentInviteToken=null;history.replaceState({},document.title,location.pathname);
+  }
+  await loadNetwork();
+ }catch(err){showMessage('profileMessage',err.message,'error')}
+ finally{button.disabled=false;button.textContent='Save my profile'}
+});
+
+$('createInvite').addEventListener('click',async()=>{
+ const button=$('createInvite');button.disabled=true;button.textContent='Creating…';
+ try{
+  const {data,error}=await supabaseClient.rpc('create_invitation');
+  if(error)throw error;
+  const link=location.origin+location.pathname+'?invite='+encodeURIComponent(data);
+  $('inviteLink').value=link;$('copyLink').disabled=false;
+  showMessage('dashboardMessage','Invitation link created. Share it only with the friend you want to connect.','success');
+ }catch(err){showMessage('dashboardMessage',err.message,'error')}
+ finally{button.disabled=false;button.textContent='Create invitation link'}
+});
+$('copyLink').addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText($('inviteLink').value);showMessage('dashboardMessage','Invitation link copied.','success')}
+ catch(e){$('inviteLink').select();document.execCommand('copy');showMessage('dashboardMessage','Select and copy the invitation link.','success')}
+});
+$('refreshButton').addEventListener('click',async()=>{
+ try{await loadNetwork();showMessage('dashboardMessage','Your network is up to date.','success')}
+ catch(e){showMessage('dashboardMessage',e.message,'error')}
+});
+$('signOutButton').addEventListener('click',async()=>{
+ const {error}=await supabaseClient.auth.signOut();
+ if(error)showMessage('dashboardMessage',error.message,'error');
+ else{currentUser=null;currentProfile=null;clearMap();showPanel('authPanel')}
+});
+
+start();
 </script>
 </body>
 </html>
