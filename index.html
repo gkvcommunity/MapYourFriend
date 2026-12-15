@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title> Map Your Friend — Sign In or Create Account</title>
+<title>Map Your Friend — Pin Your Friendship Across India</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
  --bg:#eef2f6;
@@ -19,17 +20,14 @@
  --text:#0f172a;
  --muted:#64748b;
  --border:#e2e8f0;
- --danger:#dc2626;
- --danger-soft:#fef2f2;
  --success:#059669;
- --success-soft:#ecfdf5;
- --shadow:0 20px 45px -15px rgba(15,23,42,.12),0 4px 14px rgba(15,23,42,.05);
+ --shadow:0 20px 45px -15px rgba(15,23,42,.1),0 4px 14px rgba(15,23,42,.04);
 }
 *{box-sizing:border-box}
 body{
  margin:0;
- font:14.5px/1.55 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
- background:radial-gradient(circle at top left,#dbeafe 0%,var(--bg) 45%,#f8fafc 100%);
+ font:15px/1.6 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+ background:radial-gradient(circle at top left,#dbeafe 0%,var(--bg) 42%,#f8fafc 100%);
  color:var(--text);
  min-height:100vh;
  display:flex;
@@ -43,9 +41,12 @@ header{
  color:#fff;
  padding:14px 24px;
  border-bottom:1px solid rgba(255,255,255,.08);
+ position:sticky;
+ top:0;
+ z-index:1100;
 }
 .header-inner{
- max-width:1100px;
+ max-width:1180px;
  margin:0 auto;
  display:flex;
  align-items:center;
@@ -59,6 +60,8 @@ header{
  font-size:18.5px;
  font-weight:800;
  letter-spacing:-.025em;
+ text-decoration:none;
+ color:#fff;
 }
 .brand-logo{
  width:34px;
@@ -70,474 +73,410 @@ header{
  font-size:17px;
  box-shadow:0 4px 12px rgba(37,99,235,.4);
 }
-.brand-badge{
- font-size:11px;
- font-weight:700;
- text-transform:uppercase;
- letter-spacing:.07em;
- background:rgba(59,130,246,.18);
- color:#93c5fd;
- padding:5px 11px;
- border-radius:999px;
- border:1px solid rgba(147,197,253,.28);
- white-space:nowrap;
-}
-main{
- flex:1;
+.nav-actions{
  display:flex;
  align-items:center;
- justify-content:center;
- padding:28px 16px 16px;
+ gap:10px;
 }
-.auth-card{
+.nav-link{
+ color:#cbd5e1;
+ text-decoration:none;
+ font-size:13.5px;
+ font-weight:700;
+ padding:8px 13px;
+ border-radius:10px;
+ transition:background .15s,color .15s;
+}
+.nav-link:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-cta{
+ background:linear-gradient(135deg,#3b82f6 0%,#2563eb 100%);
+ color:#fff;
+ text-decoration:none;
+ font-size:13.5px;
+ font-weight:700;
+ padding:9px 16px;
+ border-radius:10px;
+ box-shadow:0 4px 12px rgba(37,99,235,.35);
+}
+.nav-cta:hover{filter:brightness(1.06)}
+
+main{
+ flex:1;
+ max-width:1180px;
  width:100%;
- max-width:460px;
- background:var(--surface);
- border-radius:24px;
- padding:28px;
- border:1px solid rgba(226,232,240,.95);
- box-shadow:var(--shadow);
- animation:fadeUp .35s ease;
+ margin:0 auto;
+ padding:34px 18px 20px;
 }
-@keyframes fadeUp{
- from{opacity:0;transform:translateY(10px)}
- to{opacity:1;transform:translateY(0)}
+
+/* Invite Banner if opened with ?invite= */
+.invite-banner{
+ background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);
+ border:1px solid #6ee7b7;
+ color:#065f46;
+ padding:13px 16px;
+ border-radius:14px;
+ font-size:13.5px;
+ font-weight:600;
+ margin-bottom:24px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ flex-wrap:wrap;
+}
+.invite-banner a{
+ background:#059669;
+ color:#fff;
+ text-decoration:none;
+ padding:7px 14px;
+ border-radius:9px;
+ font-size:12.5px;
+ font-weight:700;
+}
+
+/* Hero Split */
+.hero{
+ display:grid;
+ grid-template-columns:1.08fr 1fr;
+ gap:28px;
+ align-items:center;
+ margin-bottom:36px;
 }
 .hero-tag{
  display:inline-flex;
  align-items:center;
  gap:6px;
- font-size:11.5px;
+ font-size:12px;
  font-weight:700;
  color:var(--primary);
  background:var(--primary-soft);
  border:1px solid #bfdbfe;
- padding:4px 10px;
+ padding:5px 12px;
  border-radius:999px;
- margin-bottom:10px;
+ margin-bottom:14px;
 }
 h1{
- font-size:23px;
+ font-size:38px;
+ line-height:1.15;
  font-weight:800;
- letter-spacing:-.025em;
- margin:0 0 6px;
+ letter-spacing:-.03em;
+ margin:0 0 14px;
+ color:var(--text);
 }
-p{
+h1 span{
+ background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%);
+ -webkit-background-clip:text;
+ -webkit-text-fill-color:transparent;
+}
+.hero-sub{
+ font-size:16px;
  color:var(--muted);
- font-size:13.5px;
- margin:0 0 16px;
+ margin:0 0 22px;
+ max-width:520px;
 }
-.trust-pills{
+.hero-buttons{
+ display:flex;
+ gap:12px;
+ flex-wrap:wrap;
+ margin-bottom:20px;
+}
+.btn-primary{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%);
+ color:#fff;
+ text-decoration:none;
+ padding:13.5px 22px;
+ border-radius:12px;
+ font-weight:700;
+ font-size:14.5px;
+ box-shadow:0 8px 20px rgba(37,99,235,.28);
+ transition:transform .08s,filter .15s;
+}
+.btn-primary:hover{filter:brightness(1.06)}
+.btn-secondary{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ background:#fff;
+ color:var(--text);
+ text-decoration:none;
+ padding:13.5px 20px;
+ border-radius:12px;
+ font-weight:700;
+ font-size:14.5px;
+ border:1.5px solid var(--border);
+}
+.btn-secondary:hover{background:var(--surface-soft)}
+
+.trust-row{
  display:flex;
  flex-wrap:wrap;
- gap:6px;
- margin-bottom:18px;
+ gap:8px;
 }
-.trust-pill{
- font-size:11.5px;
+.trust-chip{
+ font-size:12px;
  font-weight:600;
  color:#334155;
- background:var(--surface-soft);
+ background:rgba(255,255,255,.85);
  border:1px solid var(--border);
- padding:4px 9px;
- border-radius:8px;
-}
-.auth-tabs{
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:6px;
- background:var(--surface-soft);
- padding:5px;
- border-radius:13px;
- border:1px solid var(--border);
- margin-bottom:18px;
-}
-.auth-tabs button{
- margin:0;
- padding:10px 12px;
+ padding:5px 11px;
  border-radius:9px;
- background:transparent;
- color:var(--muted);
- font-size:13.5px;
- font-weight:700;
- box-shadow:none;
 }
-.auth-tabs button:hover:not(:disabled){
- filter:none;
- color:var(--text);
- box-shadow:none;
+
+/* Interactive Demo Map Card */
+.demo-card{
+ background:var(--surface);
+ border-radius:22px;
+ padding:14px;
+ border:1px solid rgba(226,232,240,.95);
+ box-shadow:var(--shadow);
 }
-.auth-tabs button.active{
- background:#ffffff;
- color:var(--primary);
- box-shadow:0 2px 8px rgba(15,23,42,.08);
- border:1px solid rgba(226,232,240,.8);
-}
-label{
+.demo-top{
  display:flex;
  align-items:center;
  justify-content:space-between;
- font-weight:700;
+ padding:4px 6px 10px;
  font-size:12.5px;
- color:#334155;
- margin:14px 0 6px;
-}
-.label-hint{
- font-weight:500;
- font-size:11.5px;
+ font-weight:700;
  color:var(--muted);
 }
-.input-wrap{
- position:relative;
+.demo-badge{
+ background:#ecfdf5;
+ color:#059669;
+ border:1px solid #a7f3d0;
+ padding:2px 9px;
+ border-radius:999px;
+ font-size:11px;
+}
+#demoMap{
+ height:380px;
+ border-radius:15px;
+ overflow:hidden;
+ border:1px solid var(--border);
+ background:#e8eef5;
+}
+
+/* Demo Pins */
+.demo-pin-wrap{background:transparent!important;border:0!important}
+.demo-pin{
  display:flex;
+ flex-direction:column;
  align-items:center;
+ transform:translate(-50%,-100%);
 }
-.input-icon{
- position:absolute;
- left:13px;
- font-size:15px;
- pointer-events:none;
- opacity:.75;
-}
-input{
- width:100%;
- padding:12px 13px 12px 39px;
- border:1.5px solid var(--border);
- border-radius:11px;
- font:inherit;
- font-size:14px;
- background:var(--surface);
- color:var(--text);
- transition:border-color .15s,box-shadow .15s;
-}
-input:focus{
- outline:none;
- border-color:var(--primary);
- box-shadow:0 0 0 3.5px rgba(37,99,235,.14);
-}
-button{
- border:0;
- border-radius:11px;
- background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%);
+.demo-head{
+ width:24px;
+ height:24px;
+ border-radius:50%;
+ background:#2563eb;
  color:#fff;
- padding:12.5px 16px;
- font:inherit;
- font-size:14px;
- font-weight:700;
- cursor:pointer;
- margin-top:16px;
- transition:transform .08s,box-shadow .15s,filter .15s;
- box-shadow:0 4px 12px rgba(37,99,235,.24);
+ border:2px solid #fff;
+ font-size:10.5px;
+ font-weight:800;
+ display:grid;
+ place-items:center;
+ box-shadow:0 2px 7px rgba(15,23,42,.35);
 }
-button:hover:not(:disabled){
- filter:brightness(1.05);
- box-shadow:0 6px 16px rgba(37,99,235,.32);
+.demo-head.me{background:#0f172a;border-color:#d97706}
+.demo-tip{
+ width:0;height:0;
+ border-left:4px solid transparent;
+ border-right:4px solid transparent;
+ border-top:5px solid #fff;
+ margin-top:-1px;
 }
-button:active:not(:disabled){transform:translateY(1px)}
-button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
-.hidden{display:none!important}
-.invite-banner{
- background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);
- border:1px solid #6ee7b7;
- color:#065f46;
- padding:12px 14px;
- border-radius:13px;
- font-size:13px;
- font-weight:600;
- margin-bottom:16px;
- display:flex;
- align-items:flex-start;
- gap:10px;
+.demo-head.me + .demo-tip{border-top-color:#d97706}
+.demo-tag{
+ margin-top:2px;
+ background:rgba(15,23,42,.92);
+ color:#fff;
+ font:600 9.5px/1.1 'Plus Jakarta Sans',sans-serif;
+ padding:2px 6px;
+ border-radius:999px;
+ white-space:nowrap;
 }
-.switch-prompt{
- text-align:center;
- font-size:12.5px;
- color:var(--muted);
- margin-top:14px;
+.demo-tag.me{background:#facc15;color:#0f172a;border:1px solid #d97706}
+
+/* How It Works 3-Column Section */
+.steps-grid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:18px;
+ margin-bottom:28px;
 }
-.link-btn{
- background:none;
- border:0;
- padding:0;
- margin:0;
- color:var(--primary);
- font-weight:700;
- font-size:12.5px;
- text-decoration:underline;
- cursor:pointer;
- box-shadow:none;
+.step-card{
+ background:var(--surface);
+ border:1px solid var(--border);
+ border-radius:18px;
+ padding:20px;
+ box-shadow:0 8px 24px -12px rgba(15,23,42,.08);
 }
-.link-btn:hover{filter:none;box-shadow:none;color:var(--primary-hover)}
-.status{
- font-size:13px;
- padding:10px 12px;
+.step-icon{
+ width:38px;
+ height:38px;
  border-radius:11px;
- margin:14px 0 0;
  background:var(--primary-soft);
  color:var(--primary);
- border:1px solid #bfdbfe;
- line-height:1.45;
- font-weight:500;
+ font-weight:800;
+ font-size:16px;
+ display:grid;
+ place-items:center;
+ margin-bottom:12px;
 }
-.status.error{background:var(--danger-soft);color:var(--danger);border-color:#fecaca}
-.status.success{background:var(--success-soft);color:var(--success);border-color:#a7f3d0}
-.note{
- font-size:12px;
- background:#fffbeb;
- border:1px solid #fde68a;
- padding:11px 13px;
- border-radius:12px;
- color:#78350f;
- margin-top:18px;
- line-height:1.5;
+.step-card h3{
+ font-size:16px;
+ font-weight:800;
+ margin:0 0 6px;
 }
+.step-card p{
+ font-size:13.5px;
+ color:var(--muted);
+ margin:0;
+}
+
 .site-credit{
  text-align:center;
  color:#64748b;
  font-size:13px;
  font-weight:600;
- padding:14px 16px 26px;
+ padding:16px 16px 28px;
 }
 .site-credit b{color:#0f172a}
+.hidden{display:none!important}
+
+@media(max-width:860px){
+ .hero{grid-template-columns:1fr;gap:22px}
+ h1{font-size:30px}
+ .steps-grid{grid-template-columns:1fr}
+ #demoMap{height:310px}
+}
 </style>
 </head>
 <body>
 <header>
  <div class="header-inner">
-  <div class="brand">
+  <a href="index.html" class="brand">
    <span class="brand-logo">🗺️</span>
-   <span>Map Your Friend </span>
+   <span>Map Your Friend</span>
+  </a>
+  <div class="nav-actions">
+   <a href="auth.html?mode=login" class="nav-link">Sign In</a>
+   <a href="auth.html?mode=signup" class="nav-cta">Create Map →</a>
   </div>
-  <span class="brand-badge">Private Friends Map</span>
  </div>
 </header>
 
 <main>
- <div class="auth-card">
-  <div id="inviteNotice" class="invite-banner hidden">
-   <span style="font-size:18px">🎟️</span>
-   <div>You opened a friend's invitation link! Create an account or sign in below to connect your maps.</div>
-  </div>
-
-  <span class="hero-tag">✨ Personal Friend Map</span>
-  <h1>Pin your friendship across India</h1>
-  <p>Create a private map, pin your location, and connect one-to-one with friends using invite links.</p>
-
-  <div class="trust-pills">
-   <span class="trust-pill">⚡ No Password or OTP</span>
-   <span class="trust-pill">📍  Accurate locations </span>
-   <span class="trust-pill">🔒 Invite-Only</span>
-  </div>
-
-  <div class="auth-tabs" role="tablist">
-   <button type="button" id="tabSignup" class="active" role="tab" aria-selected="true">Create Account</button>
-   <button type="button" id="tabLogin" role="tab" aria-selected="false">Sign In</button>
-  </div>
-
-  <!-- SIGN UP FORM -->
-  <form id="signupForm" autocomplete="off">
-   <label>
-    <span>Your name</span>
-    <span class="label-hint">Shown on your pin</span>
-   </label>
-   <div class="input-wrap">
-    <span class="input-icon">👤</span>
-    <input id="signupNameInput" type="text" required maxlength="50" autocomplete="off" placeholder="e.g. Aarav Sharma">
-   </div>
-
-   <label>
-    <span>Email address</span>
-    <span class="label-hint">Your unique map key</span>
-   </label>
-   <div class="input-wrap">
-    <span class="input-icon">✉️</span>
-    <input id="signupEmailInput" type="email" required autocomplete="off" placeholder="you@example.com">
-   </div>
-
-   <button type="submit" id="signupButton" style="width:100%">Create Account & Open Map →</button>
-   <div class="switch-prompt">
-    Already have an account? <button type="button" id="goToLoginBtn" class="link-btn">Sign in here</button>
-   </div>
-  </form>
-
-  <!-- SIGN IN FORM -->
-  <form id="loginForm" class="hidden" autocomplete="off">
-   <label>
-    <span>Registered email</span>
-    <span class="label-hint">No password needed</span>
-   </label>
-   <div class="input-wrap">
-    <span class="input-icon">✉️</span>
-    <input id="loginEmailInput" type="email" required autocomplete="off" placeholder="you@example.com">
-   </div>
-
-   <button type="submit" id="loginButton" style="width:100%">Sign In to My Map →</button>
-   <div class="switch-prompt">
-    New here? <button type="button" id="goToSignupBtn" class="link-btn">Create a new map</button>
-   </div>
-  </form>
-
-  <div id="authMessage" class="status hidden" role="status"></div>
-
-  <div class="note">
-   <b>Privacy:</b> Your profile is visible only to you and friends you accept via invite link. Stores district/city only—never live GPS location.
-  </div>
+ <div id="inviteBanner" class="invite-banner hidden">
+  <span>🎟️ You opened a friend's invitation link! Create your account or sign in to pin your location and connect.</span>
+  <a href="auth.html?mode=signup">Accept Invite →</a>
  </div>
+
+ <section class="hero">
+  <div>
+   <span class="hero-tag">✨ Private Friends Map</span>
+   <h1>Pin your friendship <span>across India</span></h1>
+   <p class="hero-sub">Create your private circle map, drop your pin at the district or city level, and connect one-to-one with friends using simple invite links.</p>
+
+   <div class="hero-buttons">
+    <a href="auth.html?mode=signup" class="btn-primary">Create Your Map Free →</a>
+    <a href="auth.html?mode=login" class="btn-secondary">Open Existing Map</a>
+   </div>
+
+   <div class="trust-row">
+    <span class="trust-chip">⚡ No Password or OTP</span>
+    <span class="trust-chip">📍 Accurate District Locations</span>
+    <span class="trust-chip">🔒 Invite-Only Circle</span>
+   </div>
+  </div>
+
+  <div class="demo-card">
+   <div class="demo-top">
+    <span>🗺️ Live Preview — My Friends on Map</span>
+    <span class="demo-badge">District-Level Privacy</span>
+   </div>
+   <div id="demoMap"></div>
+  </div>
+ </section>
+
+ <section class="steps-grid">
+  <div class="step-card">
+   <div class="step-icon">1</div>
+   <h3>Create your map in 15 seconds</h3>
+   <p>Sign up with just your name and email—no password or OTP required to get started.</p>
+  </div>
+  <div class="step-card">
+   <div class="step-icon">2</div>
+   <h3>Pin your district & photo</h3>
+   <p>Add your display photo, state, and district/city. Your pin lands accurately without live GPS tracking.</p>
+  </div>
+  <div class="step-card">
+   <div class="step-icon">3</div>
+   <h3>Share your private invite link</h3>
+   <p>Send your link on WhatsApp. When a friend accepts, you both appear on each other's maps.</p>
+  </div>
+ </section>
 </main>
 
 <footer class="site-credit">
  Crafted with ❤️ by <b>Anurag</b>
 </footer>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://hqftomrnhnohcshdrcbw.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxZnRvbXJuaG5vaGNzaGRyY2J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzcxNTMsImV4cCI6MjExMjkxMzE1M30.OKJGkM-t0zncd-STFW4J9ClnakpssDnh2wenb28Ic7k";
 
-const $ = id => document.getElementById(id);
 const INVITE_STORAGE_KEY = 'ifn_pending_invite';
 const urlInviteToken = new URLSearchParams(location.search).get('invite');
 if(urlInviteToken){
  localStorage.setItem(INVITE_STORAGE_KEY, urlInviteToken);
 }
 if(localStorage.getItem(INVITE_STORAGE_KEY)){
- $('inviteNotice').classList.remove('hidden');
+ document.getElementById('inviteBanner').classList.remove('hidden');
 }
 
-function goToMapPage(){
- window.location.href = 'map.html';
-}
+/* Render sample preview pins on the landing map */
+const demoMap = L.map('demoMap', { zoomControl: true, scrollWheelZoom: false }).setView([23.5, 81.5], 4.5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+ maxZoom: 18,
+ attribution: '&copy; OpenStreetMap'
+}).addTo(demoMap);
 
-function showMessage(message, type = ''){
- const el = $('authMessage');
- el.textContent = message;
- el.className = 'status' + (type ? ' ' + type : '');
-}
-function hideMessage(){ $('authMessage').classList.add('hidden'); }
+const samplePins = [
+ { name: 'You', city: 'Haridwar', coords: [29.9457, 78.1642], me: true },
+ { name: 'Aarav', city: 'Godda', coords: [24.8255, 87.2135], me: false },
+ { name: 'Riya', city: 'Pune', coords: [18.5204, 73.8567], me: false },
+ { name: 'Kabir', city: 'Jaipur', coords: [26.9124, 75.7873], me: false },
+ { name: 'Neha', city: 'Bengaluru', coords: [12.9716, 77.5946], me: false }
+];
 
-function switchAuthTab(mode){
- const isSignup = mode === 'signup';
- $('signupForm').classList.toggle('hidden', !isSignup);$('loginForm').classList.toggle('hidden', isSignup);
- $('tabSignup').classList.toggle('active', isSignup);$('tabLogin').classList.toggle('active', !isSignup);
- $('tabSignup').setAttribute('aria-selected', String(isSignup));$('tabLogin').setAttribute('aria-selected', String(!isSignup));
- hideMessage();
-}
-
-$('tabSignup').addEventListener('click', () => switchAuthTab('signup'));
-$('tabLogin').addEventListener('click', () => switchAuthTab('login'));$('goToLoginBtn').addEventListener('click', () => {
- const email = $('signupEmailInput').value.trim();
- if(email) $('loginEmailInput').value = email;
- switchAuthTab('login');
-});
-$('goToSignupBtn').addEventListener('click', () => {
- const email = $('loginEmailInput').value.trim();
- if(email) $('signupEmailInput').value = email;
- switchAuthTab('signup');
+samplePins.forEach(p => {
+ const icon = L.divIcon({
+  className: 'demo-pin-wrap',
+  iconSize: [0, 0],
+  iconAnchor: [0, 0],
+  html: `<div class="demo-pin">
+   <div class="demo-head ${p.me ? 'me' : ''}">${p.name[0]}</div>
+   <div class="demo-tip"></div>
+   <div class="demo-tag ${p.me ? 'me' : ''}">${p.name}</div>
+  </div>`
+ });
+ L.marker(p.coords, { icon }).addTo(demoMap).bindPopup(`<b>${p.name}</b><br>${p.city}`);
 });
 
-async function deriveInternalSecret(email){
- const data = new TextEncoder().encode('ifn-email-only::' + email.toLowerCase());
- const hashBuffer = await crypto.subtle.digest('SHA-256', data);
- const hex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
- return 'Ifn#' + hex.slice(0, 28) + '9!';
+/* If user is already signed in, jump straight to map.html */
+if(window.supabase){
+ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+ sb.auth.getSession().then(({ data: { session } }) => {
+  if(session) window.location.href = 'map.html';
+ });
 }
-
-let supabaseClient = null;
-
-async function initAuthPage(){
- if(!window.supabase){
-  showMessage('Could not load Supabase. Check your internet connection and reload.', 'error');
-  return;
- }
- supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
- /* If already signed in with a valid user, redirect straight to map.html */
- const { data: { session } } = await supabaseClient.auth.getSession();
- if(session){
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  if(user){
-   goToMapPage();
-   return;
-  } else {
-   await supabaseClient.auth.signOut();
-  }
- }
-}
-
-/* Sign Up Handler */
-$('signupForm').addEventListener('submit', async e => {
- e.preventDefault();
- if(!supabaseClient) return;
- const btn = $('signupButton');
- btn.disabled = true;
- btn.textContent = 'Creating account…';
- hideMessage();
-
- try{
-  const name = $('signupNameInput').value.trim();
-  const email = $('signupEmailInput').value.trim().toLowerCase();
-  const secret = await deriveInternalSecret(email);
-
-  const { data, error } = await supabaseClient.auth.signUp({
-   email,
-   password: secret,
-   options: { data: { full_name: name } }
-  });
-
-  if(error){
-   if(error.message.toLowerCase().includes('already registered')){
-    $('loginEmailInput').value = email;
-    switchAuthTab('login');
-    throw new Error('This email is already registered. Tap "Sign In to My Map →" below.');
-   }
-   throw error;
-  }
-
-  if(data?.session){
-   goToMapPage();
-  } else {
-   throw new Error('Turn OFF "Confirm email" in Supabase → Authentication → Providers → Email so accounts open immediately.');
-  }
- } catch(err){
-  showMessage(err.message, 'error');
- } finally{
-  btn.disabled = false;
-  btn.textContent = 'Create Account & Open Map →';
- }
-});
-
-/* Sign In Handler */
-$('loginForm').addEventListener('submit', async e => {
- e.preventDefault();
- if(!supabaseClient) return;
- const btn = $('loginButton');
- btn.disabled = true;
- btn.textContent = 'Signing in…';
- hideMessage();
-
- try{
-  const email = $('loginEmailInput').value.trim().toLowerCase();
-  const secret = await deriveInternalSecret(email);
-
-  const { data, error } = await supabaseClient.auth.signInWithPassword({
-   email,
-   password: secret
-  });
-
-  if(error || !data?.session){
-   throw new Error('No account found for this email. Switch to "Create Account" to register.');
-  }
-
-  goToMapPage();
- } catch(err){
-  showMessage(err.message, 'error');
- } finally{
-  btn.disabled = false;
-  btn.textContent = 'Sign In to My Map →';
- }
-});
-
-initAuthPage();
 </script>
 </body>
 </html>
