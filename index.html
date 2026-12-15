@@ -476,6 +476,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  width:38px!important;
  height:38px!important;
  max-width:none!important;
+ max-height:none!important;
  object-fit:cover!important;
  border-radius:50%!important;
  display:block!important;
@@ -516,9 +517,9 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
   </div>
   <h2>Join or open your map</h2>
   <p>Just enter your email address—no password or OTP required.</p>
-  <form id="emailOnlyForm">
+  <form id="emailOnlyForm" autocomplete="off">
    <label>Email address</label>
-   <input id="userEmailInput" type="email" required autocomplete="email" placeholder="you@example.com">
+   <input id="userEmailInput" type="email" required autocomplete="off" placeholder="you@example.com">
    <button type="submit" id="continueButton" style="width:100%">Continue with email →</button>
   </form>
   <div id="authMessage" class="status hidden" role="status"></div>
@@ -624,7 +625,6 @@ let currentProfile = null;
 let pendingAvatarDataUrl = null;
 let pendingAvatarBlob = null;
 
-/* Persist invite token across signup / page reloads */
 const INVITE_STORAGE_KEY = 'ifn_pending_invite';
 const urlInviteToken = new URLSearchParams(location.search).get('invite');
 if(urlInviteToken){
@@ -644,7 +644,6 @@ function clearPendingInvite(){
  }
 }
 
-/* Derives a consistent internal password so users only enter their email */
 async function deriveInternalSecret(email){
  const data = new TextEncoder().encode('ifn-email-only::' + email.toLowerCase());
  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -858,7 +857,7 @@ function openProfileForm(existingProfile = null){
  } else {
   $('profileFormTitle').textContent = 'Complete your profile';
   const emailPrefix = (currentUser?.email || '').split('@')[0].replace(/[._-]+/g, ' ');
-  $('profileName').value = existingProfile?.display_name || emailPrefix;
+  $('profileName').value = emailPrefix;
   $('profileCity').value = '';
   $('profileState').value = '';
   $('cancelEditButton').classList.add('hidden');
@@ -915,12 +914,9 @@ async function redeemPendingInvite(){
 }
 
 async function loadAccount(){
- const { data: { session }, error: authError } = await supabaseClient.auth.getSession();
- if(authError) throw authError;
- const user = session?.user ?? null;
- currentUser = user;
-
- if(!user){
+ const { data: { session } } = await supabaseClient.auth.getSession();
+ if(!session){
+  currentUser = null;
   currentProfile = null;
   showPanel('authPanel');
   clearMap();
@@ -928,6 +924,17 @@ async function loadAccount(){
   return;
  }
 
+ const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+ if(userError || !user){
+  await supabaseClient.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  showPanel('authPanel');
+  clearMap();
+  return;
+ }
+
+ currentUser = user;
  const { data: profile, error } = await supabaseClient
   .from('profiles')
   .select('id,display_name,city,state,avatar_url')
@@ -964,7 +971,6 @@ async function start(){
  catch(e){ showPanel('authPanel'); showMessage('authMessage', e.message, 'error'); }
 }
 
-/* Single-step Email-Only Auth: Signs in if account exists, or creates it automatically */
 $('emailOnlyForm').addEventListener('submit', async e => {
  e.preventDefault();
  if(!supabaseClient) return;
@@ -977,18 +983,16 @@ $('emailOnlyForm').addEventListener('submit', async e => {
   const email = $('userEmailInput').value.trim().toLowerCase();
   const secret = await deriveInternalSecret(email);
 
-  /* 1. Try signing in first */
-  const { error: signInError } = await supabaseClient.auth.signInWithPassword({
+  const { data: signInData, error: signInError } = await supabaseClient.auth.signInWithPassword({
    email,
    password: secret
   });
 
-  if(!signInError){
+  if(!signInError && signInData?.session){
    await loadAccount();
    return;
   }
 
-  /* 2. If new email, create account automatically */
   const { data: signUpData, error: signUpError } = await supabaseClient.auth.signUp({
    email,
    password: secret
@@ -996,15 +1000,15 @@ $('emailOnlyForm').addEventListener('submit', async e => {
 
   if(signUpError){
    if(signUpError.message.toLowerCase().includes('already registered')){
-    throw new Error('This email was previously registered with a custom password. Use a new email or clear the user in Supabase Auth.');
+    throw new Error('This email exists in Supabase Auth (either unconfirmed or registered with an old password). Delete the user in Supabase → Authentication → Users and try again.');
    }
    throw signUpError;
   }
 
-  if(signUpData.session){
+  if(signUpData?.session){
    await loadAccount();
   } else {
-   showMessage('authMessage', 'Turn OFF "Confirm email" in Supabase → Authentication → Providers → Email so users can enter without OTP or email links.', 'error');
+   throw new Error('Email confirmation is still ON in Supabase. Go to Supabase → Authentication → Providers → Email, turn OFF "Confirm email", click Save, and delete this unconfirmed user in Authentication → Users.');
   }
  } catch(err){
   showMessage('authMessage', err.message, 'error');
@@ -1014,7 +1018,6 @@ $('emailOnlyForm').addEventListener('submit', async e => {
  }
 });
 
-/* Photo selection preview */
 $('profilePhotoInput').addEventListener('change', async e => {
  const file = e.target.files?.[0];
  if(!file) return;
@@ -1041,13 +1044,21 @@ $('cancelEditButton').addEventListener('click', () => {
 
 $('profileForm').addEventListener('submit', async e => {
  e.preventDefault();
- if(!supabaseClient || !currentUser) return;
+ if(!supabaseClient) return;
  const button = $('saveProfileButton');
  button.disabled = true; button.textContent = 'Saving…';
  try{
-  const avatarUrl = await uploadOrEncodeAvatar(currentUser.id);
+  const { data: { user }, error: userErr } = await supabaseClient.auth.getUser();
+  if(userErr || !user){
+   await supabaseClient.auth.signOut();
+   showPanel('authPanel');
+   throw new Error('Session expired or unconfirmed. Please enter your email again.');
+  }
+  currentUser = user;
+
+  const avatarUrl = await uploadOrEncodeAvatar(user.id);
   const profile = {
-   id: currentUser.id,
+   id: user.id,
    display_name: $('profileName').value.trim(),
    city: $('profileCity').value.trim(),
    state: $('profileState').value,
