@@ -110,7 +110,7 @@ p{
  height:580px;
  border-radius:14px;
  overflow:hidden;
- background:#0b1324;
+ background:#e8eef5;
  border:1px solid var(--border);
  box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);
  position:relative;
@@ -373,7 +373,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 }
 #inviteLink{font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 
-/* Compact Map Pin with Photo + Name Label */
+/* Ultra-Compact Map Pin with Photo + Name Label */
 .custom-pin-wrap{
  background:transparent!important;
  border:0!important;
@@ -387,32 +387,32 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  transition:transform .15s ease;
 }
 .pin-container:hover{
- transform:translate(-50%,-104%) scale(1.06);
+ transform:translate(-50%,-105%) scale(1.1);
  z-index:999;
 }
 .pin-head{
- width:30px;
- height:30px;
+ width:22px;
+ height:22px;
  border-radius:50%;
  background:#2563eb;
  border:2px solid #ffffff;
- box-shadow:0 4px 10px rgba(0,0,0,.45);
+ box-shadow:0 2px 7px rgba(15,23,42,.35);
  overflow:hidden;
  display:flex;
  align-items:center;
  justify-content:center;
  color:#fff;
  font-weight:700;
- font-size:12px;
+ font-size:10px;
  position:relative;
 }
 .pin-head.is-me{
- border-color:#facc15;
+ border-color:#d97706;
  background:#0f172a;
 }
 .leaflet-container .pin-head img{
- width:26px!important;
- height:26px!important;
+ width:18px!important;
+ height:18px!important;
  max-width:none!important;
  max-height:none!important;
  object-fit:cover!important;
@@ -424,33 +424,33 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .pin-pointer{
  width:0;
  height:0;
- border-left:5px solid transparent;
- border-right:5px solid transparent;
- border-top:6px solid #ffffff;
+ border-left:4px solid transparent;
+ border-right:4px solid transparent;
+ border-top:5px solid #ffffff;
  margin-top:-1px;
- filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));
+ filter:drop-shadow(0 1px 1px rgba(15,23,42,.3));
 }
 .pin-head.is-me + .pin-pointer{
- border-top-color:#facc15;
+ border-top-color:#d97706;
 }
 .pin-label{
- margin-top:2px;
+ margin-top:1.5px;
  background:rgba(15,23,42,.92);
  color:#ffffff;
- font:600 10.5px/1.15 'Plus Jakarta Sans',sans-serif;
- padding:2.5px 7px;
+ font:600 9.5px/1.1 'Plus Jakarta Sans',sans-serif;
+ padding:2px 6px;
  border-radius:999px;
  white-space:nowrap;
- border:1px solid rgba(255,255,255,.22);
- box-shadow:0 2px 7px rgba(0,0,0,.4);
- max-width:115px;
+ border:1px solid rgba(255,255,255,.35);
+ box-shadow:0 2px 5px rgba(15,23,42,.28);
+ max-width:96px;
  overflow:hidden;
  text-overflow:ellipsis;
 }
 .pin-label.is-me{
  background:#facc15;
  color:#0f172a;
- border-color:#fef08a;
+ border-color:#d97706;
 }
 
 /* Leaflet Popup Polish */
@@ -618,8 +618,8 @@ const states = {
 
 const $ = id => document.getElementById(id);
 const map = L.map('map').setView([22.8,82.5],4.6);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
- maxZoom:18, attribution:'Tiles &copy; Esri'
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+ maxZoom:19, attribution:'&copy; OpenStreetMap contributors'
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
 const markerIndex = new Map();
@@ -720,8 +720,8 @@ function processImageFile(file){
 /* Spreads pins apart whenever any two pins are geographically close (same or neighboring states) */
 function findNonOverlappingPoint(base, placedPoints){
  if(!base) return null;
- const minLatGap = 1.9;
- const minLngGap = 2.4;
+ const minLatGap = 1.6;
+ const minLngGap = 2.0;
 
  const isTooClose = (pt) => placedPoints.some(p =>
   Math.abs(p[0] - pt[0]) < minLatGap && Math.abs(p[1] - pt[1]) < minLngGap
@@ -734,8 +734,8 @@ function findNonOverlappingPoint(base, placedPoints){
   for(let i = 0; i < steps; i++){
    const angle = (i * 2 * Math.PI) / steps + 0.35;
    const candidate = [
-    base[0] + Math.sin(angle) * (ring * 1.45),
-    base[1] + Math.cos(angle) * (ring * 1.65)
+    base[0] + Math.sin(angle) * (ring * 1.25),
+    base[1] + Math.cos(angle) * (ring * 1.45)
    ];
    if(!isTooClose(candidate)) return candidate;
   }
@@ -771,7 +771,7 @@ function addMarker(person, isMe = false, placedPoints = []){
   html: pinHtml,
   iconSize: [0, 0],
   iconAnchor: [0, 0],
-  popupAnchor: [0, -40]
+  popupAnchor: [0, -30]
  });
 
  const marker = L.marker(point, { icon, zIndexOffset: isMe ? 500 : 100 }).addTo(markers);
