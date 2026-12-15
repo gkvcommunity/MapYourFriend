@@ -532,7 +532,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 
  <div id="profileSetup" class="hidden">
   <h2 id="profileFormTitle">Complete your profile</h2>
-  <p>Add your photo, city, and state. The map places your pin in your city/state—never live GPS tracking.</p>
+  <p>Add your photo, district/city, and state. Your pin is placed at the district/city level—never live GPS tracking.</p>
   <form id="profileForm">
    <label>Profile photo</label>
    <div class="avatar-picker">
@@ -546,8 +546,8 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 
    <label>Your name</label>
    <input id="profileName" required maxlength="50" placeholder="Your display name">
-   <label>Your city</label>
-   <input id="profileCity" required maxlength="60" placeholder="e.g. Godda">
+   <label>Your district / city</label>
+   <input id="profileCity" required maxlength="60" placeholder="e.g. Godda or Gaya">
    <label>Your state / UT</label>
    <select id="profileState" required></select>
 
@@ -589,7 +589,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  </div>
 
  <div class="note">
-  <b>Privacy:</b> Your profile and photo are visible only to you and your accepted friends. Share invitation links only with people you trust. This site stores city/state only; it never tracks live location.
+  <b>Privacy:</b> Your profile and photo are visible only to you and your accepted friends. Share invitation links only with people you trust. This site stores district/city only; it never tracks live location.
  </div>
 </section>
 </main>
@@ -717,11 +717,37 @@ function processImageFile(file){
  });
 }
 
-/* Spreads pins apart whenever any two pins are geographically close (same or neighboring states) */
+/* Automatically resolves District/City + State to accurate coordinates via OpenStreetMap Nominatim */
+async function geocodeDistrict(city, state){
+ const fallback = states[state] || [22.8, 82.5];
+ const queries = [
+  `${city}, ${state}, India`,
+  `${city} district, ${state}, India`
+ ];
+
+ for(const q of queries){
+  try{
+   const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=${encodeURIComponent(q)}`;
+   const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+   if(!res.ok) continue;
+   const results = await res.json();
+   if(Array.isArray(results) && results.length > 0){
+    const lat = parseFloat(results[0].lat);
+    const lng = parseFloat(results[0].lon);
+    if(!Number.isNaN(lat) && !Number.isNaN(lng)){
+     return { lat, lng };
+    }
+   }
+  } catch(_e){ /* Fall through to next query or state fallback */ }
+ }
+ return { lat: fallback[0], lng: fallback[1] };
+}
+
+/* Only offsets pins if two friends are in the exact same district/city */
 function findNonOverlappingPoint(base, placedPoints){
  if(!base) return null;
- const minLatGap = 1.6;
- const minLngGap = 2.0;
+ const minLatGap = 0.45;
+ const minLngGap = 0.55;
 
  const isTooClose = (pt) => placedPoints.some(p =>
   Math.abs(p[0] - pt[0]) < minLatGap && Math.abs(p[1] - pt[1]) < minLngGap
@@ -734,8 +760,8 @@ function findNonOverlappingPoint(base, placedPoints){
   for(let i = 0; i < steps; i++){
    const angle = (i * 2 * Math.PI) / steps + 0.35;
    const candidate = [
-    base[0] + Math.sin(angle) * (ring * 1.25),
-    base[1] + Math.cos(angle) * (ring * 1.45)
+    base[0] + Math.sin(angle) * (ring * 0.35),
+    base[1] + Math.cos(angle) * (ring * 0.42)
    ];
    if(!isTooClose(candidate)) return candidate;
   }
@@ -748,8 +774,15 @@ function clearMap(){
  markerIndex.clear();
 }
 
+function getPersonBaseCoords(person){
+ if(typeof person.lat === 'number' && typeof person.lng === 'number' && !Number.isNaN(person.lat) && !Number.isNaN(person.lng)){
+  return [person.lat, person.lng];
+ }
+ return states[person.state] || null;
+}
+
 function addMarker(person, isMe = false, placedPoints = []){
- const base = states[person.state];
+ const base = getPersonBaseCoords(person);
  const point = findNonOverlappingPoint(base, placedPoints);
  if(!point) return null;
 
@@ -804,9 +837,9 @@ function renderMembers(friends){
  });
 
  if(points.length === 1){
-  map.setView(points[0], 6);
+  map.setView(points[0], 7);
  } else if(points.length > 1){
-  map.fitBounds(L.latLngBounds(points), { padding: [70, 70], maxZoom: 6.5 });
+  map.fitBounds(L.latLngBounds(points), { padding: [70, 70], maxZoom: 7.5 });
  }
 
  $('mapCaption').textContent = (friends.length + 1) + ' people shown: you and ' + friends.length + ' connected friend(s). Click any person to center on their pin.';
@@ -846,7 +879,7 @@ function renderMembers(friends){
   row.addEventListener('click', () => {
    const m = markerIndex.get(person.id);
    if(m){
-    map.flyTo(m.getLatLng(), 7, { duration: 0.7 });
+    map.flyTo(m.getLatLng(), 8, { duration: 0.7 });
     m.openPopup();
    }
   });
@@ -913,7 +946,7 @@ async function loadNetwork(){
  if(ids.length){
   const { data, error } = await supabaseClient
    .from('profiles')
-   .select('id,display_name,city,state,avatar_url')
+   .select('id,display_name,city,state,avatar_url,lat,lng')
    .in('id', ids);
   if(error) throw error;
   friends = data || [];
@@ -957,7 +990,7 @@ async function loadAccount(){
  currentUser = user;
  const { data: profile, error } = await supabaseClient
   .from('profiles')
-  .select('id,display_name,city,state,avatar_url')
+  .select('id,display_name,city,state,avatar_url,lat,lng')
   .eq('id', user.id)
   .maybeSingle();
  if(error) throw error;
@@ -969,6 +1002,14 @@ async function loadAccount(){
    showMessage('profileMessage', 'You joined through an invitation! Pin your location below to connect with your friend.');
   }
   return;
+ }
+
+ /* Auto-upgrade older profiles that didn't have district lat/lng saved yet */
+ if(profile.lat == null || profile.lng == null){
+  const coords = await geocodeDistrict(profile.city, profile.state);
+  profile.lat = coords.lat;
+  profile.lng = coords.lng;
+  await supabaseClient.from('profiles').update({ lat: coords.lat, lng: coords.lng }).eq('id', user.id);
  }
 
  showPanel('dashboard');
@@ -1066,7 +1107,7 @@ $('profileForm').addEventListener('submit', async e => {
  e.preventDefault();
  if(!supabaseClient) return;
  const button = $('saveProfileButton');
- button.disabled = true; button.textContent = 'Saving…';
+ button.disabled = true; button.textContent = 'Finding district & saving…';
  try{
   const { data: { user }, error: userErr } = await supabaseClient.auth.getUser();
   if(userErr || !user){
@@ -1076,20 +1117,28 @@ $('profileForm').addEventListener('submit', async e => {
   }
   currentUser = user;
 
-  const avatarUrl = await uploadOrEncodeAvatar(user.id);
+  const city = $('profileCity').value.trim();
+  const state = $('profileState').value;
+  const [avatarUrl, coords] = await Promise.all([
+   uploadOrEncodeAvatar(user.id),
+   geocodeDistrict(city, state)
+  ]);
+
   const profile = {
    id: user.id,
    display_name: $('profileName').value.trim(),
-   city: $('profileCity').value.trim(),
-   state: $('profileState').value,
-   avatar_url: avatarUrl
+   city,
+   state,
+   avatar_url: avatarUrl,
+   lat: coords.lat,
+   lng: coords.lng
   };
   const { error } = await supabaseClient.from('profiles').upsert(profile);
   if(error) throw error;
   currentProfile = profile;
   showPanel('dashboard');
   updateDashboardHeader(profile);
-  showMessage('dashboardMessage', 'Profile saved!', 'success');
+  showMessage('dashboardMessage', 'Profile saved & pinned to ' + city + '!', 'success');
   await redeemPendingInvite();
   await loadNetwork();
  } catch(err){ showMessage('profileMessage', err.message, 'error'); }
