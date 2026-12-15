@@ -41,7 +41,7 @@ header{
  border-bottom:1px solid rgba(255,255,255,.08);
  position:sticky;
  top:0;
- z-index:1000;
+ z-index:1100;
 }
 .header-inner{
  max-width:1220px;
@@ -69,6 +69,7 @@ header{
  padding:4px 10px;
  border-radius:999px;
  border:1px solid rgba(147,197,253,.25);
+ white-space:nowrap;
 }
 main{
  max-width:1220px;
@@ -112,6 +113,8 @@ p{
  background:#0b1324;
  border:1px solid var(--border);
  box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);
+ position:relative;
+ z-index:1;
 }
 #mapCaption{
  margin:12px 0 0;
@@ -209,6 +212,18 @@ button.danger:hover:not(:disabled){background:#fee2e2}
  box-shadow:0 1px 3px rgba(15,23,42,.08);
 }
 .hidden{display:none!important}
+
+/* Invite Banner shown on Auth screen when opened via friend's link */
+.invite-banner{
+ background:linear-gradient(135deg,#ecfdf5 0%,#eff6ff 100%);
+ border:1px solid #a7f3d0;
+ color:#065f46;
+ padding:11px 13px;
+ border-radius:11px;
+ font-size:13px;
+ font-weight:500;
+ margin-bottom:14px;
+}
 
 /* Avatar Uploader */
 .avatar-picker{
@@ -504,6 +519,9 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 
 <section class="card">
  <div id="authPanel">
+  <div id="inviteNotice" class="invite-banner hidden">
+   🎟️ You opened a friend's invitation link! Create an account (or sign in) and pin your location to connect maps.
+  </div>
   <h2>Welcome to the network</h2>
   <p>Create an account or sign in with an email address you can access.</p>
   <div class="tab-bar">
@@ -629,7 +647,26 @@ let currentUser = null;
 let currentProfile = null;
 let pendingAvatarDataUrl = null;
 let pendingAvatarBlob = null;
-let currentInviteToken = new URLSearchParams(location.search).get('invite');
+
+/* Persist invite token across signup / email confirmation / page reloads */
+const INVITE_STORAGE_KEY = 'ifn_pending_invite';
+const urlInviteToken = new URLSearchParams(location.search).get('invite');
+if(urlInviteToken){
+ localStorage.setItem(INVITE_STORAGE_KEY, urlInviteToken);
+}
+let currentInviteToken = urlInviteToken || localStorage.getItem(INVITE_STORAGE_KEY);
+if(currentInviteToken){
+ $('inviteNotice').classList.remove('hidden');
+}
+
+function clearPendingInvite(){
+ currentInviteToken = null;
+ localStorage.removeItem(INVITE_STORAGE_KEY);
+ $('inviteNotice').classList.add('hidden');
+ if(location.search.includes('invite=')){
+  history.replaceState({}, document.title, location.pathname);
+ }
+}
 
 function fillStateSelect(){
  const select = $('profileState');
@@ -858,7 +895,6 @@ async function uploadOrEncodeAvatar(userId){
   const { data } = supabaseClient.storage.from('avatars').getPublicUrl(filePath);
   if(data?.publicUrl) return data.publicUrl;
  }
- /* Fallback to compact data URL if Storage bucket isn't configured yet */
  return pendingAvatarDataUrl;
 }
 
@@ -881,6 +917,18 @@ async function loadNetwork(){
   friends = data || [];
  }
  renderMembers(friends);
+}
+
+async function redeemPendingInvite(){
+ if(!currentInviteToken) return;
+ const tokenToRedeem = currentInviteToken;
+ clearPendingInvite();
+ const { error: inviteError } = await supabaseClient.rpc('accept_invitation', { p_token: tokenToRedeem });
+ if(inviteError){
+  showMessage('dashboardMessage', 'Profile ready, but invitation could not be accepted: ' + inviteError.message, 'error');
+ } else {
+  showMessage('dashboardMessage', 'Invitation accepted! You and your friend are now pinned on each other\'s maps.', 'success');
+ }
 }
 
 async function loadAccount(){
@@ -907,22 +955,16 @@ async function loadAccount(){
  currentProfile = profile;
  if(!profile){
   openProfileForm(null);
-  if(currentInviteToken) showMessage('profileMessage','You joined through an invitation. Save your profile to connect with the inviter.');
+  if(currentInviteToken){
+   showMessage('profileMessage', 'You joined through an invitation! Pin your location below to connect with your friend.');
+  }
   return;
  }
 
  showPanel('dashboard');
  updateDashboardHeader(profile);
+ await redeemPendingInvite();
  await loadNetwork();
-
- if(currentInviteToken){
-  const { error: inviteError } = await supabaseClient.rpc('accept_invitation', { p_token: currentInviteToken });
-  if(inviteError) showMessage('dashboardMessage','Your profile is ready, but the invitation could not be accepted: ' + inviteError.message,'error');
-  else showMessage('dashboardMessage','Invitation accepted! You are now connected.','success');
-  currentInviteToken = null;
-  history.replaceState({}, document.title, location.pathname);
-  await loadNetwork();
- }
 }
 
 async function start(){
@@ -998,7 +1040,7 @@ $('signupForm').addEventListener('submit', async e => {
   const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: redirect } });
   if(error) throw error;
   if(data.session) await loadAccount();
-  else showMessage('authMessage','Account created. Check your email for the confirmation link, then return to this website and sign in. Keep the invitation link if someone invited you.','success');
+  else showMessage('authMessage','Account created. Check your email for the confirmation link, then return to this website and sign in.','success');
  } catch(err){ showMessage('authMessage', err.message, 'error'); }
  finally{ button.disabled = false; button.textContent = 'Create account'; }
 });
@@ -1038,15 +1080,8 @@ $('profileForm').addEventListener('submit', async e => {
   currentProfile = profile;
   showPanel('dashboard');
   updateDashboardHeader(profile);
-  if(currentInviteToken){
-   const { error: inviteError } = await supabaseClient.rpc('accept_invitation', { p_token: currentInviteToken });
-   if(inviteError) showMessage('dashboardMessage','Profile saved, but invitation failed: ' + inviteError.message,'error');
-   else showMessage('dashboardMessage','Profile saved and invitation accepted!','success');
-   currentInviteToken = null;
-   history.replaceState({}, document.title, location.pathname);
-  } else {
-   showMessage('dashboardMessage','Profile saved!','success');
-  }
+  showMessage('dashboardMessage', 'Profile saved!', 'success');
+  await redeemPendingInvite();
   await loadNetwork();
  } catch(err){ showMessage('profileMessage', err.message, 'error'); }
  finally{ button.disabled = false; button.textContent = 'Save my profile'; }
