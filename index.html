@@ -189,31 +189,9 @@ button.danger:hover:not(:disabled){background:#fee2e2}
  flex-wrap:wrap;
 }
 .actions button{flex:1}
-.tab-bar{
- display:grid;
- grid-template-columns:1fr 1fr;
- background:var(--surface-soft);
- padding:4px;
- border-radius:12px;
- border:1px solid var(--border);
- margin-bottom:14px;
-}
-.tab-bar button{
- margin:0;
- background:transparent;
- color:var(--muted);
- box-shadow:none;
- border-radius:9px;
- padding:9px 12px;
-}
-.tab-bar button.active{
- background:#fff;
- color:var(--text);
- box-shadow:0 1px 3px rgba(15,23,42,.08);
-}
 .hidden{display:none!important}
 
-/* Invite Banner shown on Auth screen when opened via friend's link */
+/* Invite Banner */
 .invite-banner{
  background:linear-gradient(135deg,#ecfdf5 0%,#eff6ff 100%);
  border:1px solid #a7f3d0;
@@ -415,8 +393,9 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  border:3px solid #ffffff;
  box-shadow:0 6px 16px rgba(0,0,0,.42);
  overflow:hidden;
- display:grid;
- place-items:center;
+ display:flex;
+ align-items:center;
+ justify-content:center;
  color:#fff;
  font-weight:700;
  font-size:16px;
@@ -426,11 +405,16 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  border-color:#facc15;
  background:#0f172a;
 }
-.pin-head img{
- width:100%;
- height:100%;
- object-fit:cover;
- display:block;
+.leaflet-container .pin-head img{
+ width:38px!important;
+ height:38px!important;
+ max-width:none!important;
+ max-height:none!important;
+ object-fit:cover!important;
+ object-position:center!important;
+ border-radius:50%!important;
+ display:block!important;
+ flex-shrink:0;
 }
 .pin-pointer{
  width:0;
@@ -482,12 +466,20 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  overflow:hidden;
  background:#eff6ff;
  color:#2563eb;
- display:grid;
- place-items:center;
+ display:flex;
+ align-items:center;
+ justify-content:center;
  font-weight:700;
  flex-shrink:0;
 }
-.popup-avatar img{width:100%;height:100%;object-fit:cover}
+.leaflet-container .popup-avatar img{
+ width:38px!important;
+ height:38px!important;
+ max-width:none!important;
+ object-fit:cover!important;
+ border-radius:50%!important;
+ display:block!important;
+}
 
 @media(max-width:860px){
  main{grid-template-columns:1fr;margin:16px auto}
@@ -514,35 +506,20 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
   </div>
  </div>
  <div id="map"></div>
- <p id="mapCaption">Sign in to load your personal network map.</p>
+ <p id="mapCaption">Enter your email to open or create your personal network map.</p>
 </section>
 
 <section class="card">
  <div id="authPanel">
   <div id="inviteNotice" class="invite-banner hidden">
-   🎟️ You opened a friend's invitation link! Create an account (or sign in) and pin your location to connect maps.
+   🎟️ You opened a friend's invitation link! Enter your email below and pin your location to connect maps.
   </div>
-  <h2>Welcome to the network</h2>
-  <p>Create an account or sign in with an email address you can access.</p>
-  <div class="tab-bar">
-   <button type="button" id="showSignup" class="active">Create account</button>
-   <button type="button" id="showLogin">Sign in</button>
-  </div>
-  <form id="signupForm">
-   <label>Your name</label>
-   <input id="signupName" required maxlength="50" autocomplete="name" placeholder="e.g. Aarav Sharma">
-   <label>Email</label>
-   <input id="signupEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-   <label>Password (at least 8 characters)</label>
-   <input id="signupPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
-   <button type="submit" id="signupButton" style="width:100%">Create account</button>
-  </form>
-  <form id="loginForm" class="hidden">
-   <label>Email</label>
-   <input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-   <label>Password</label>
-   <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
-   <button type="submit" id="loginButton" style="width:100%">Sign in</button>
+  <h2>Join or open your map</h2>
+  <p>Just enter your email address—no password or OTP required.</p>
+  <form id="emailOnlyForm">
+   <label>Email address</label>
+   <input id="userEmailInput" type="email" required autocomplete="email" placeholder="you@example.com">
+   <button type="submit" id="continueButton" style="width:100%">Continue with email →</button>
   </form>
   <div id="authMessage" class="status hidden" role="status"></div>
  </div>
@@ -569,7 +546,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
    <select id="profileState" required></select>
 
    <div class="actions">
-    <button type="submit" id="saveProfileButton">Save my profile</button>
+    <button type="submit" id="saveProfileButton">Save & pin my location</button>
     <button type="button" id="cancelEditButton" class="ghost hidden">Cancel</button>
    </div>
   </form>
@@ -614,7 +591,6 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* Add your Supabase project URL and publishable/anon key below. Never use a service_role or secret key here. */
 const SUPABASE_URL = "https://hqftomrnhnohcshdrcbw.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxZnRvbXJuaG5vaGNzaGRyY2J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzcxNTMsImV4cCI6MjExMjkxMzE1M30.OKJGkM-t0zncd-STFW4J9ClnakpssDnh2wenb28Ic7k";
 
@@ -648,7 +624,7 @@ let currentProfile = null;
 let pendingAvatarDataUrl = null;
 let pendingAvatarBlob = null;
 
-/* Persist invite token across signup / email confirmation / page reloads */
+/* Persist invite token across signup / page reloads */
 const INVITE_STORAGE_KEY = 'ifn_pending_invite';
 const urlInviteToken = new URLSearchParams(location.search).get('invite');
 if(urlInviteToken){
@@ -666,6 +642,14 @@ function clearPendingInvite(){
  if(location.search.includes('invite=')){
   history.replaceState({}, document.title, location.pathname);
  }
+}
+
+/* Derives a consistent internal password so users only enter their email */
+async function deriveInternalSecret(email){
+ const data = new TextEncoder().encode('ifn-email-only::' + email.toLowerCase());
+ const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+ const hex = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+ return 'Ifn#' + hex.slice(0, 28) + '9!';
 }
 
 function fillStateSelect(){
@@ -703,7 +687,6 @@ function renderAvatarContent(container, person){
  }
 }
 
-/* Compress & crop uploaded photo to 250x250 JPEG */
 function processImageFile(file){
  return new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -730,7 +713,6 @@ function processImageFile(file){
  });
 }
 
-/* Slight deterministic offset so multiple friends in the same state don't overlap */
 function getJitteredCoords(person, sameStateIndex){
  const base = states[person.state];
  if(!base) return null;
@@ -875,7 +857,8 @@ function openProfileForm(existingProfile = null){
   renderAvatarContent($('avatarPreview'), existingProfile);
  } else {
   $('profileFormTitle').textContent = 'Complete your profile';
-  $('profileName').value = currentUser?.user_metadata?.full_name || '';
+  const emailPrefix = (currentUser?.email || '').split('@')[0].replace(/[._-]+/g, ' ');
+  $('profileName').value = existingProfile?.display_name || emailPrefix;
   $('profileCity').value = '';
   $('profileState').value = '';
   $('cancelEditButton').classList.add('hidden');
@@ -941,7 +924,7 @@ async function loadAccount(){
   currentProfile = null;
   showPanel('authPanel');
   clearMap();
-  $('mapCaption').textContent = 'Sign in to load your personal network map.';
+  $('mapCaption').textContent = 'Enter your email to open or create your personal network map.';
   return;
  }
 
@@ -973,11 +956,6 @@ async function start(){
   showMessage('authMessage','Could not load the Supabase library. Check your internet connection and reload.','error');
   return;
  }
- if(SUPABASE_URL.includes('PASTE_') || SUPABASE_ANON_KEY.includes('PASTE_')){
-  showPanel('authPanel');
-  showMessage('authMessage','Add your Supabase project URL and publishable/anon key in the configuration section of this file.','error');
-  return;
- }
  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
  supabaseClient.auth.onAuthStateChange((_event, _session) => {
   setTimeout(() => loadAccount().catch(e => showMessage('authMessage', e.message, 'error')), 0);
@@ -986,20 +964,54 @@ async function start(){
  catch(e){ showPanel('authPanel'); showMessage('authMessage', e.message, 'error'); }
 }
 
-/* Auth Tabs */
-$('showSignup').addEventListener('click', () => {
- $('signupForm').classList.remove('hidden');
- $('loginForm').classList.add('hidden');
- $('showSignup').classList.add('active');
- $('showLogin').classList.remove('active');
+/* Single-step Email-Only Auth: Signs in if account exists, or creates it automatically */
+$('emailOnlyForm').addEventListener('submit', async e => {
+ e.preventDefault();
+ if(!supabaseClient) return;
+ const button = $('continueButton');
+ button.disabled = true;
+ button.textContent = 'Opening map…';
  hideMessage('authMessage');
-});
-$('showLogin').addEventListener('click', () => {
- $('loginForm').classList.remove('hidden');
- $('signupForm').classList.add('hidden');
- $('showLogin').classList.add('active');
- $('showSignup').classList.remove('active');
- hideMessage('authMessage');
+
+ try{
+  const email = $('userEmailInput').value.trim().toLowerCase();
+  const secret = await deriveInternalSecret(email);
+
+  /* 1. Try signing in first */
+  const { error: signInError } = await supabaseClient.auth.signInWithPassword({
+   email,
+   password: secret
+  });
+
+  if(!signInError){
+   await loadAccount();
+   return;
+  }
+
+  /* 2. If new email, create account automatically */
+  const { data: signUpData, error: signUpError } = await supabaseClient.auth.signUp({
+   email,
+   password: secret
+  });
+
+  if(signUpError){
+   if(signUpError.message.toLowerCase().includes('already registered')){
+    throw new Error('This email was previously registered with a custom password. Use a new email or clear the user in Supabase Auth.');
+   }
+   throw signUpError;
+  }
+
+  if(signUpData.session){
+   await loadAccount();
+  } else {
+   showMessage('authMessage', 'Turn OFF "Confirm email" in Supabase → Authentication → Providers → Email so users can enter without OTP or email links.', 'error');
+  }
+ } catch(err){
+  showMessage('authMessage', err.message, 'error');
+ } finally{
+  button.disabled = false;
+  button.textContent = 'Continue with email →';
+ }
 });
 
 /* Photo selection preview */
@@ -1027,40 +1039,6 @@ $('cancelEditButton').addEventListener('click', () => {
  if(currentProfile) showPanel('dashboard');
 });
 
-$('signupForm').addEventListener('submit', async e => {
- e.preventDefault();
- if(!supabaseClient) return;
- const button = $('signupButton');
- button.disabled = true; button.textContent = 'Creating account…';
- try{
-  const email = $('signupEmail').value.trim();
-  const password = $('signupPassword').value;
-  const name = $('signupName').value.trim();
-  const redirect = location.origin + location.pathname + (currentInviteToken ? '?invite=' + encodeURIComponent(currentInviteToken) : '');
-  const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: redirect } });
-  if(error) throw error;
-  if(data.session) await loadAccount();
-  else showMessage('authMessage','Account created. Check your email for the confirmation link, then return to this website and sign in.','success');
- } catch(err){ showMessage('authMessage', err.message, 'error'); }
- finally{ button.disabled = false; button.textContent = 'Create account'; }
-});
-
-$('loginForm').addEventListener('submit', async e => {
- e.preventDefault();
- if(!supabaseClient) return;
- const button = $('loginButton');
- button.disabled = true; button.textContent = 'Signing in…';
- try{
-  const { error } = await supabaseClient.auth.signInWithPassword({
-   email: $('loginEmail').value.trim(),
-   password: $('loginPassword').value
-  });
-  if(error) throw error;
-  await loadAccount();
- } catch(err){ showMessage('authMessage', err.message, 'error'); }
- finally{ button.disabled = false; button.textContent = 'Sign in'; }
-});
-
 $('profileForm').addEventListener('submit', async e => {
  e.preventDefault();
  if(!supabaseClient || !currentUser) return;
@@ -1084,7 +1062,7 @@ $('profileForm').addEventListener('submit', async e => {
   await redeemPendingInvite();
   await loadNetwork();
  } catch(err){ showMessage('profileMessage', err.message, 'error'); }
- finally{ button.disabled = false; button.textContent = 'Save my profile'; }
+ finally{ button.disabled = false; button.textContent = 'Save & pin my location'; }
 });
 
 $('createInvite').addEventListener('click', async () => {
