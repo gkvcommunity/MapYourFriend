@@ -3,20 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>India Friends Network</title>
+<title>India Friends Network — Pin Your Circle Across India</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
- --bg:#f1f5f9;
+ --bg:#eef2f6;
  --surface:#ffffff;
  --surface-soft:#f8fafc;
- --navy:#0f172a;
+ --surface-tint:#f1f5ff;
+ --navy:#0b1120;
  --primary:#2563eb;
  --primary-hover:#1d4ed8;
  --primary-soft:#eff6ff;
+ --accent:#f59e0b;
  --text:#0f172a;
  --muted:#64748b;
  --border:#e2e8f0;
@@ -24,27 +26,33 @@
  --danger-soft:#fef2f2;
  --success:#059669;
  --success-soft:#ecfdf5;
- --shadow:0 10px 30px -10px rgba(15,23,42,.08),0 2px 6px rgba(15,23,42,.04);
+ --whatsapp:#16a34a;
+ --shadow:0 18px 40px -15px rgba(15,23,42,.1),0 4px 12px rgba(15,23,42,.04);
 }
 *{box-sizing:border-box}
 body{
  margin:0;
- font:14.5px/1.5 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
- background:var(--bg);
+ font:14.5px/1.55 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+ background:radial-gradient(circle at top left,#e0e7ff 0%,var(--bg) 42%,#f8fafc 100%);
  color:var(--text);
+ min-height:100vh;
  -webkit-font-smoothing:antialiased;
 }
+
+/* Header */
 header{
- background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);
+ background:rgba(11,17,32,.92);
+ backdrop-filter:blur(12px);
+ -webkit-backdrop-filter:blur(12px);
  color:#fff;
- padding:16px 24px;
+ padding:14px 24px;
  border-bottom:1px solid rgba(255,255,255,.08);
  position:sticky;
  top:0;
  z-index:1100;
 }
 .header-inner{
- max-width:1220px;
+ max-width:1240px;
  margin:0 auto;
  display:flex;
  align-items:center;
@@ -54,39 +62,56 @@ header{
 .brand{
  display:flex;
  align-items:center;
- gap:10px;
- font-size:19px;
- font-weight:700;
- letter-spacing:-.02em;
+ gap:11px;
+ font-size:18.5px;
+ font-weight:800;
+ letter-spacing:-.025em;
+}
+.brand-logo{
+ width:34px;
+ height:34px;
+ border-radius:10px;
+ background:linear-gradient(135deg,#3b82f6 0%,#1d4ed8 100%);
+ display:grid;
+ place-items:center;
+ font-size:17px;
+ box-shadow:0 4px 12px rgba(37,99,235,.4);
 }
 .brand-badge{
  font-size:11px;
- font-weight:600;
+ font-weight:700;
  text-transform:uppercase;
- letter-spacing:.06em;
- background:rgba(59,130,246,.22);
+ letter-spacing:.07em;
+ background:rgba(59,130,246,.18);
  color:#93c5fd;
- padding:4px 10px;
+ padding:5px 11px;
  border-radius:999px;
- border:1px solid rgba(147,197,253,.25);
+ border:1px solid rgba(147,197,253,.28);
  white-space:nowrap;
 }
+
+/* Layout */
 main{
- max-width:1220px;
+ max-width:1240px;
  margin:24px auto;
- padding:0 16px 36px;
+ padding:0 16px 40px;
  display:grid;
- grid-template-columns:1.4fr 1fr;
- gap:20px;
+ grid-template-columns:1.38fr 1fr;
+ gap:22px;
  align-items:start;
 }
 section.card{
  background:var(--surface);
- border-radius:18px;
- padding:22px;
- border:1px solid var(--border);
+ border-radius:22px;
+ padding:24px;
+ border:1px solid rgba(226,232,240,.9);
  box-shadow:var(--shadow);
  min-width:0;
+ animation:fadeUp .35s ease;
+}
+@keyframes fadeUp{
+ from{opacity:0;transform:translateY(8px)}
+ to{opacity:1;transform:translateY(0)}
 }
 .card-header{
  display:flex;
@@ -96,91 +121,247 @@ section.card{
  margin-bottom:14px;
 }
 h2{
- font-size:18px;
- font-weight:700;
- letter-spacing:-.015em;
+ font-size:19px;
+ font-weight:800;
+ letter-spacing:-.02em;
  margin:0 0 4px;
+ color:var(--text);
 }
 p{
  color:var(--muted);
  font-size:13.5px;
  margin:0 0 12px;
 }
+
+/* Map Frame + Floating Pill */
+.map-shell{
+ position:relative;
+ border-radius:16px;
+ overflow:hidden;
+ border:1px solid var(--border);
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.04);
+}
 #map{
  height:580px;
- border-radius:14px;
- overflow:hidden;
+ width:100%;
  background:#e8eef5;
- border:1px solid var(--border);
- box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);
  position:relative;
  z-index:1;
+}
+.map-floating-pill{
+ position:absolute;
+ bottom:14px;
+ left:14px;
+ z-index:500;
+ background:rgba(15,23,42,.88);
+ backdrop-filter:blur(8px);
+ color:#fff;
+ font-size:12px;
+ font-weight:600;
+ padding:6px 12px;
+ border-radius:999px;
+ display:flex;
+ align-items:center;
+ gap:7px;
+ box-shadow:0 6px 18px rgba(15,23,42,.25);
+ pointer-events:none;
+}
+.pulse-dot{
+ width:8px;
+ height:8px;
+ border-radius:50%;
+ background:#22c55e;
+ box-shadow:0 0 0 3px rgba(34,197,94,.28);
 }
 #mapCaption{
  margin:12px 0 0;
  font-size:12.5px;
  color:var(--muted);
+}
+
+/* Stepper Bar for Registration */
+.stepper{
  display:flex;
  align-items:center;
- gap:6px;
+ gap:8px;
+ margin-bottom:18px;
+ padding:8px 12px;
+ background:var(--surface-soft);
+ border:1px solid var(--border);
+ border-radius:12px;
 }
-label{
- display:block;
+.step-item{
+ display:flex;
+ align-items:center;
+ gap:7px;
+ font-size:12px;
+ font-weight:700;
+ color:var(--muted);
+}
+.step-item.active{color:var(--primary)}
+.step-item.done{color:var(--success)}
+.step-num{
+ width:22px;
+ height:22px;
+ border-radius:50%;
+ display:grid;
+ place-items:center;
+ font-size:11px;
+ background:#e2e8f0;
+ color:#475569;
+}
+.step-item.active .step-num{
+ background:var(--primary);
+ color:#fff;
+ box-shadow:0 3px 8px rgba(37,99,235,.35);
+}
+.step-item.done .step-num{
+ background:var(--success);
+ color:#fff;
+}
+.step-line{
+ flex:1;
+ height:2px;
+ background:#e2e8f0;
+ border-radius:2px;
+}
+.step-line.done{background:var(--success)}
+
+/* Auth Hero Box */
+.auth-hero{
+ background:linear-gradient(135deg,#eff6ff 0%,#f5f3ff 100%);
+ border:1px solid #dbeafe;
+ border-radius:16px;
+ padding:16px;
+ margin-bottom:16px;
+}
+.auth-hero-tag{
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ font-size:11px;
+ font-weight:700;
+ color:var(--primary);
+ background:#fff;
+ padding:3px 9px;
+ border-radius:999px;
+ border:1px solid #bfdbfe;
+ margin-bottom:8px;
+}
+.auth-hero h2{
+ font-size:20px;
+ margin-bottom:4px;
+}
+.trust-pills{
+ display:flex;
+ flex-wrap:wrap;
+ gap:6px;
+ margin-top:10px;
+}
+.trust-pill{
+ font-size:11.5px;
  font-weight:600;
- font-size:13px;
  color:#334155;
- margin:13px 0 6px;
+ background:rgba(255,255,255,.85);
+ border:1px solid #e2e8f0;
+ padding:4px 9px;
+ border-radius:8px;
+}
+
+/* Inputs & Labels */
+label{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ font-weight:700;
+ font-size:12.5px;
+ color:#334155;
+ margin:14px 0 6px;
+}
+.label-hint{
+ font-weight:500;
+ font-size:11.5px;
+ color:var(--muted);
+}
+.input-wrap{
+ position:relative;
+ display:flex;
+ align-items:center;
+}
+.input-icon{
+ position:absolute;
+ left:13px;
+ font-size:15px;
+ pointer-events:none;
+ opacity:.75;
 }
 input,select{
  width:100%;
- padding:11px 13px;
- border:1px solid var(--border);
- border-radius:10px;
+ padding:11.5px 13px;
+ border:1.5px solid var(--border);
+ border-radius:11px;
  font:inherit;
  font-size:14px;
  background:var(--surface);
  color:var(--text);
- transition:border-color .15s,box-shadow .15s;
+ transition:border-color .15s,box-shadow .15s,background .15s;
 }
+.has-icon input{padding-left:38px}
 input:focus,select:focus{
  outline:none;
  border-color:var(--primary);
- box-shadow:0 0 0 3px rgba(37,99,235,.14);
+ box-shadow:0 0 0 3.5px rgba(37,99,235,.14);
 }
 input[readonly]{
  background:var(--surface-soft);
  color:#475569;
 }
+
+/* Buttons */
 button{
  border:0;
- border-radius:10px;
- background:var(--primary);
+ border-radius:11px;
+ background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%);
  color:#fff;
- padding:11px 16px;
+ padding:12px 16px;
  font:inherit;
  font-size:13.5px;
- font-weight:600;
+ font-weight:700;
  cursor:pointer;
- margin-top:12px;
- transition:background .15s,transform .05s,box-shadow .15s;
+ margin-top:13px;
+ transition:transform .08s,box-shadow .15s,filter .15s;
+ box-shadow:0 4px 12px rgba(37,99,235,.22);
 }
-button:hover:not(:disabled){background:var(--primary-hover)}
+button:hover:not(:disabled){
+ filter:brightness(1.05);
+ box-shadow:0 6px 16px rgba(37,99,235,.3);
+}
 button:active:not(:disabled){transform:translateY(1px)}
-button:disabled{opacity:.55;cursor:not-allowed}
+button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
 button.secondary{
  background:var(--primary-soft);
  color:var(--primary);
+ box-shadow:none;
+ border:1px solid #bfdbfe;
 }
 button.secondary:hover:not(:disabled){background:#dbeafe}
+button.whatsapp{
+ background:var(--whatsapp);
+ color:#fff;
+ box-shadow:0 4px 12px rgba(22,163,74,.22);
+}
 button.ghost{
  background:var(--surface-soft);
  color:#334155;
  border:1px solid var(--border);
+ box-shadow:none;
 }
 button.ghost:hover:not(:disabled){background:#f1f5f9}
 button.danger{
  background:var(--danger-soft);
  color:var(--danger);
+ box-shadow:none;
+ border:1px solid #fecaca;
 }
 button.danger:hover:not(:disabled){background:#fee2e2}
 .actions{
@@ -193,41 +374,51 @@ button.danger:hover:not(:disabled){background:#fee2e2}
 
 /* Invite Banner */
 .invite-banner{
- background:linear-gradient(135deg,#ecfdf5 0%,#eff6ff 100%);
- border:1px solid #a7f3d0;
+ background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);
+ border:1px solid #6ee7b7;
  color:#065f46;
- padding:11px 13px;
- border-radius:11px;
+ padding:12px 14px;
+ border-radius:13px;
  font-size:13px;
- font-weight:500;
+ font-weight:600;
  margin-bottom:14px;
+ display:flex;
+ align-items:flex-start;
+ gap:10px;
 }
 
-/* Avatar Uploader */
+/* Avatar Uploader + Live Pin Preview */
+.setup-preview-box{
+ display:grid;
+ grid-template-columns:1fr auto;
+ gap:12px;
+ align-items:center;
+ padding:13px;
+ background:var(--surface-soft);
+ border:1.5px dashed #cbd5e1;
+ border-radius:14px;
+ margin-top:6px;
+}
 .avatar-picker{
  display:flex;
  align-items:center;
- gap:14px;
- padding:12px;
- background:var(--surface-soft);
- border:1px dashed #cbd5e1;
- border-radius:12px;
- margin-top:6px;
+ gap:12px;
+ min-width:0;
 }
 .avatar-preview{
- width:62px;
- height:62px;
+ width:58px;
+ height:58px;
  border-radius:50%;
- flex:0 0 62px;
+ flex:0 0 58px;
  background:var(--primary-soft);
  color:var(--primary);
  display:grid;
  place-items:center;
- font-weight:700;
- font-size:22px;
+ font-weight:800;
+ font-size:21px;
  overflow:hidden;
- border:2px solid #fff;
- box-shadow:0 2px 8px rgba(15,23,42,.12);
+ border:2.5px solid #fff;
+ box-shadow:0 3px 10px rgba(15,23,42,.14);
 }
 .avatar-preview img{
  width:100%;
@@ -239,30 +430,104 @@ button.danger:hover:not(:disabled){background:#fee2e2}
 .avatar-picker-controls small{
  display:block;
  color:var(--muted);
- font-size:12px;
+ font-size:11.5px;
  margin-top:4px;
+ line-height:1.35;
 }
 .file-btn{
- display:inline-block;
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
  background:#fff;
  border:1px solid var(--border);
  color:var(--text);
- padding:7px 12px;
- border-radius:8px;
- font-size:12.5px;
- font-weight:600;
+ padding:7px 11px;
+ border-radius:9px;
+ font-size:12px;
+ font-weight:700;
  cursor:pointer;
+ box-shadow:0 1px 3px rgba(15,23,42,.06);
 }
-.file-btn:hover{background:#f8fafc}
+.file-btn:hover{background:#f8fafc;border-color:#cbd5e1}
 input[type="file"]{display:none}
+
+/* Live Pin Preview Card inside Profile Setup */
+.live-pin-card{
+ background:linear-gradient(180deg,#dbeafe 0%,#eff6ff 100%);
+ border:1px solid #bfdbfe;
+ border-radius:12px;
+ padding:8px 12px;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ min-width:96px;
+}
+.live-pin-caption{
+ font-size:9.5px;
+ font-weight:700;
+ text-transform:uppercase;
+ letter-spacing:.05em;
+ color:#1e40af;
+ margin-bottom:5px;
+}
+.preview-pin-head{
+ width:28px;
+ height:28px;
+ border-radius:50%;
+ border:2px solid #d97706;
+ background:#0f172a;
+ color:#fff;
+ font-size:11px;
+ font-weight:700;
+ display:grid;
+ place-items:center;
+ overflow:hidden;
+ box-shadow:0 2px 6px rgba(15,23,42,.3);
+}
+.preview-pin-head img{width:100%;height:100%;object-fit:cover}
+.preview-pin-tip{
+ width:0;height:0;
+ border-left:4px solid transparent;
+ border-right:4px solid transparent;
+ border-top:5px solid #d97706;
+ margin-top:-1px;
+}
+.preview-pin-tag{
+ margin-top:2px;
+ background:#facc15;
+ color:#0f172a;
+ border:1px solid #d97706;
+ font-size:9.5px;
+ font-weight:700;
+ padding:1.5px 6px;
+ border-radius:999px;
+ max-width:86px;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+
+.two-col{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+}
+.geo-hint{
+ font-size:12px;
+ color:var(--muted);
+ margin-top:6px;
+ min-height:18px;
+}
+.geo-hint.ok{color:var(--success);font-weight:600}
 
 /* Dashboard Profile Header */
 .me-banner{
  display:flex;
  align-items:center;
  gap:13px;
- padding:13px;
- border-radius:14px;
+ padding:14px;
+ border-radius:16px;
  background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);
  border:1px solid #dbeafe;
  margin-bottom:14px;
@@ -272,11 +537,12 @@ input[type="file"]{display:none}
 .me-banner-info p{margin:2px 0 0;font-size:12.5px}
 .edit-mini-btn{
  margin:0;
- padding:7px 11px;
+ padding:7px 12px;
  font-size:12px;
  background:#fff;
  color:var(--primary);
  border:1px solid #bfdbfe;
+ box-shadow:none;
 }
 
 /* Friend List */
@@ -287,12 +553,13 @@ input[type="file"]{display:none}
  padding:10px;
  border-radius:12px;
  border:1px solid transparent;
- transition:background .15s,border-color .15s;
+ transition:background .15s,border-color .15s,transform .1s;
  cursor:pointer;
 }
 .friend:hover{
  background:var(--surface-soft);
  border-color:var(--border);
+ transform:translateX(2px);
 }
 .avatar{
  width:42px;
@@ -317,7 +584,7 @@ input[type="file"]{display:none}
 }
 .friend-info{flex:1;min-width:0}
 .friend-name{
- font-weight:600;
+ font-weight:700;
  font-size:14px;
  display:flex;
  align-items:center;
@@ -337,13 +604,22 @@ input[type="file"]{display:none}
  font-size:12.5px;
  margin-top:2px;
 }
+.focus-chip{
+ font-size:11px;
+ font-weight:600;
+ color:var(--muted);
+ background:var(--surface-soft);
+ border:1px solid var(--border);
+ padding:3px 8px;
+ border-radius:8px;
+}
 
 .note{
  font-size:12px;
  background:#fffbeb;
  border:1px solid #fde68a;
  padding:12px 13px;
- border-radius:11px;
+ border-radius:12px;
  color:#78350f;
  margin-top:16px;
  line-height:1.5;
@@ -351,23 +627,24 @@ input[type="file"]{display:none}
 .status{
  font-size:13px;
  padding:10px 12px;
- border-radius:10px;
+ border-radius:11px;
  margin:12px 0;
  background:var(--primary-soft);
  color:var(--primary);
  border:1px solid #bfdbfe;
  line-height:1.45;
+ font-weight:500;
 }
 .status.error{background:var(--danger-soft);color:var(--danger);border-color:#fecaca}
 .status.success{background:var(--success-soft);color:var(--success);border-color:#a7f3d0}
 hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .member-count{
  font-size:12px;
- font-weight:600;
- background:var(--surface-soft);
- border:1px solid var(--border);
- color:var(--muted);
- padding:2px 8px;
+ font-weight:700;
+ background:var(--primary-soft);
+ border:1px solid #bfdbfe;
+ color:var(--primary);
+ padding:2px 9px;
  border-radius:999px;
  margin-left:6px;
 }
@@ -455,8 +732,8 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 
 /* Leaflet Popup Polish */
 .leaflet-popup-content-wrapper{
- border-radius:12px!important;
- box-shadow:0 10px 25px rgba(15,23,42,.2)!important;
+ border-radius:14px!important;
+ box-shadow:0 12px 28px rgba(15,23,42,.22)!important;
 }
 .popup-card{
  display:flex;
@@ -488,17 +765,22 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 }
 
 @media(max-width:860px){
- main{grid-template-columns:1fr;margin:16px auto}
- #map{height:440px}
- header{padding:14px 16px}
+ main{grid-template-columns:1fr;margin:14px auto;gap:16px}
+ #map{height:420px}
+ header{padding:13px 16px}
  .brand{font-size:17px}
+ .two-col{grid-template-columns:1fr}
+ section.card{padding:18px;border-radius:18px}
 }
 </style>
 </head>
 <body>
 <header>
  <div class="header-inner">
-  <div class="brand">🗺️ India Friends Network</div>
+  <div class="brand">
+   <span class="brand-logo">🗺️</span>
+   <span>India Friends Network</span>
+  </div>
   <span class="brand-badge">Private Circle Map</span>
  </div>
 </header>
@@ -511,48 +793,110 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
    <p>Your personal map showing you and the friends directly connected to your account.</p>
   </div>
  </div>
- <div id="map"></div>
- <p id="mapCaption">Enter your email to open or create your personal network map.</p>
+ <div class="map-shell">
+  <div id="map"></div>
+  <div class="map-floating-pill">
+   <span class="pulse-dot"></span>
+   <span id="mapPillText">Ready to pin your circle</span>
+  </div>
+ </div>
+ <p id="mapCaption">Enter your email on the right to open or create your personal network map.</p>
 </section>
 
 <section class="card">
+ <!-- Stepper shown during registration / onboarding -->
+ <div id="onboardingStepper" class="stepper">
+  <div id="step1Badge" class="step-item active">
+   <span class="step-num">1</span>
+   <span>Quick Email</span>
+  </div>
+  <div id="stepLine" class="step-line"></div>
+  <div id="step2Badge" class="step-item">
+   <span class="step-num">2</span>
+   <span>Pin Your City</span>
+  </div>
+ </div>
+
  <div id="authPanel">
   <div id="inviteNotice" class="invite-banner hidden">
-   🎟️ You opened a friend's invitation link! Enter your email below and pin your location to connect maps.
+   <span style="font-size:18px">🎟️</span>
+   <div>You opened a friend's invitation link! Enter your email below and pin your district/city to connect maps.</div>
   </div>
-  <h2>Join or open your map</h2>
-  <p>Just enter your email address—no password or OTP required.</p>
+
+  <div class="auth-hero">
+   <span class="auth-hero-tag">✨ 15-Second Setup</span>
+   <h2>Join or open your map</h2>
+   <p style="margin-bottom:0">Enter your email address to create a new map or jump back into your existing circle.</p>
+   <div class="trust-pills">
+    <span class="trust-pill">⚡ No Password or OTP</span>
+    <span class="trust-pill">📍 District-Level Only</span>
+    <span class="trust-pill">🔒 Invite-Only Circle</span>
+   </div>
+  </div>
+
   <form id="emailOnlyForm" autocomplete="off">
-   <label>Email address</label>
-   <input id="userEmailInput" type="email" required autocomplete="off" placeholder="you@example.com">
-   <button type="submit" id="continueButton" style="width:100%">Continue with email →</button>
+   <label>
+    <span>Email address</span>
+    <span class="label-hint">Used as your map key</span>
+   </label>
+   <div class="input-wrap has-icon">
+    <span class="input-icon">✉️</span>
+    <input id="userEmailInput" type="email" required autocomplete="off" placeholder="you@example.com">
+   </div>
+   <button type="submit" id="continueButton" style="width:100%">Create / Open My Map →</button>
   </form>
   <div id="authMessage" class="status hidden" role="status"></div>
  </div>
 
  <div id="profileSetup" class="hidden">
-  <h2 id="profileFormTitle">Complete your profile</h2>
-  <p>Add your photo, district/city, and state. Your pin is placed at the district/city level—never live GPS tracking.</p>
+  <h2 id="profileFormTitle">Pin yourself on the map</h2>
+  <p>Customize how your pin looks to connected friends. Locations stay at the district/city level.</p>
+
   <form id="profileForm">
-   <label>Profile photo</label>
-   <div class="avatar-picker">
-    <div class="avatar-preview" id="avatarPreview">?</div>
-    <div class="avatar-picker-controls">
-     <label class="file-btn" for="profilePhotoInput" style="margin:0">Choose photo</label>
-     <input id="profilePhotoInput" type="file" accept="image/*">
-     <small>JPG, PNG or WebP. Automatically resized for fast loading.</small>
+   <label>
+    <span>Photo & Live Pin Preview</span>
+    <span class="label-hint">Optional</span>
+   </label>
+   <div class="setup-preview-box">
+    <div class="avatar-picker">
+     <div class="avatar-preview" id="avatarPreview">?</div>
+     <div class="avatar-picker-controls">
+      <label class="file-btn" for="profilePhotoInput" style="margin:0">📷 Upload Photo</label>
+      <input id="profilePhotoInput" type="file" accept="image/*">
+      <small>Auto-cropped & compressed for crisp pins.</small>
+     </div>
+    </div>
+    <div class="live-pin-card" title="Preview of your pin on the map">
+     <span class="live-pin-caption">Pin Preview</span>
+     <div class="preview-pin-head" id="livePinHead">?</div>
+     <div class="preview-pin-tip"></div>
+     <div class="preview-pin-tag" id="livePinTag">You</div>
     </div>
    </div>
 
-   <label>Your name</label>
-   <input id="profileName" required maxlength="50" placeholder="Your display name">
-   <label>Your district / city</label>
-   <input id="profileCity" required maxlength="60" placeholder="e.g. Godda or Gaya">
-   <label>Your state / UT</label>
-   <select id="profileState" required></select>
+   <label>
+    <span>Display name</span>
+    <span class="label-hint">Shown under your pin</span>
+   </label>
+   <div class="input-wrap has-icon">
+    <span class="input-icon">👤</span>
+    <input id="profileName" required maxlength="50" placeholder="e.g. Anurag Kumar">
+   </div>
+
+   <div class="two-col">
+    <div>
+     <label><span>State / UT</span></label>
+     <select id="profileState" required></select>
+    </div>
+    <div>
+     <label><span>District / City</span></label>
+     <input id="profileCity" required maxlength="60" placeholder="e.g. Godda or Gaya">
+    </div>
+   </div>
+   <div id="geoHint" class="geo-hint">Select your state and enter your district/city to locate your pin.</div>
 
    <div class="actions">
-    <button type="submit" id="saveProfileButton">Save & pin my location</button>
+    <button type="submit" id="saveProfileButton">📍 Save & Pin My Location</button>
     <button type="button" id="cancelEditButton" class="ghost hidden">Cancel</button>
    </div>
   </form>
@@ -566,15 +910,19 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
     <h2 id="welcome"></h2>
     <p id="meLocation"></p>
    </div>
-   <button type="button" id="editProfileButton" class="edit-mini-btn">Edit profile</button>
+   <button type="button" id="editProfileButton" class="edit-mini-btn">✏️ Edit</button>
   </div>
 
   <p>Friends who accept your invitation appear on your map, and you appear on theirs.</p>
-  <label>Your invitation link</label>
-  <input id="inviteLink" readonly placeholder="Click below to generate a single-use invite link">
+  <label>
+   <span>Your invitation link</span>
+   <span class="label-hint">Share with trusted friends</span>
+  </label>
+  <input id="inviteLink" readonly placeholder="Tap 'Create invitation link' below">
   <div class="actions">
    <button id="createInvite">Create invitation link</button>
    <button id="copyLink" class="secondary" disabled>Copy link</button>
+   <button id="shareWhatsApp" class="whatsapp hidden">WhatsApp</button>
   </div>
   <div id="dashboardMessage" class="status hidden" role="status"></div>
 
@@ -582,14 +930,14 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
   <h2>My network <span id="memberCount" class="member-count"></span></h2>
   <div id="members"></div>
 
-  <div class="actions" style="margin-top:10px">
-   <button id="refreshButton" class="ghost">Refresh network</button>
+  <div class="actions" style="margin-top:12px">
+   <button id="refreshButton" class="ghost">↻ Refresh</button>
    <button id="signOutButton" class="danger">Sign out</button>
   </div>
  </div>
 
  <div class="note">
-  <b>Privacy:</b> Your profile and photo are visible only to you and your accepted friends. Share invitation links only with people you trust. This site stores district/city only; it never tracks live location.
+  <b>Privacy:</b> Your profile and photo are visible only to you and your accepted friends. Share invitation links only with people you trust. This site stores district/city only; it never tracks live GPS location.
  </div>
 </section>
 </main>
@@ -629,6 +977,8 @@ let currentUser = null;
 let currentProfile = null;
 let pendingAvatarDataUrl = null;
 let pendingAvatarBlob = null;
+let cachedPreviewGeo = null;
+let geoDebounceTimer = null;
 
 const INVITE_STORAGE_KEY = 'ifn_pending_invite';
 const urlInviteToken = new URLSearchParams(location.search).get('invite');
@@ -669,9 +1019,33 @@ function showMessage(id, message, type = ''){
  el.className = 'status' + (type ? ' ' + type : '');
 }
 function hideMessage(id){ $(id).classList.add('hidden'); }
+
+function updateStepper(panelId){
+ const stepper = $('onboardingStepper');
+ if(panelId === 'dashboard'){
+  stepper.classList.add('hidden');
+  return;
+ }
+ stepper.classList.remove('hidden');
+ const s1 = $('step1Badge');
+ const s2 = $('step2Badge');
+ const line = $('stepLine');
+ if(panelId === 'authPanel'){
+  s1.className = 'step-item active';
+  s2.className = 'step-item';
+  line.className = 'step-line';
+ } else if(panelId === 'profileSetup'){
+  s1.className = 'step-item done';
+  s2.className = 'step-item active';
+  line.className = 'step-line done';
+ }
+}
+
 function showPanel(id){
  ['authPanel','profileSetup','dashboard'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+ updateStepper(id);
 }
+
 function escapeHtml(value){
  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -688,6 +1062,15 @@ function renderAvatarContent(container, person){
   container.appendChild(img);
  } else {
   container.textContent = initials(person?.display_name);
+ }
+}
+
+function syncLivePinPreview(){
+ const name = $('profileName').value.trim() || 'You';
+ $('livePinTag').textContent = name + ' (You)';
+ renderAvatarContent($('livePinHead'), { avatar_url: pendingAvatarDataUrl, display_name: name });
+ if(!pendingAvatarDataUrl){
+  $('avatarPreview').textContent = initials(name);
  }
 }
 
@@ -719,6 +1102,10 @@ function processImageFile(file){
 
 /* Automatically resolves District/City + State to accurate coordinates via OpenStreetMap Nominatim */
 async function geocodeDistrict(city, state){
+ const key = `${city.toLowerCase()}|${state.toLowerCase()}`;
+ if(cachedPreviewGeo && cachedPreviewGeo.key === key){
+  return { lat: cachedPreviewGeo.lat, lng: cachedPreviewGeo.lng, matched: cachedPreviewGeo.matched };
+ }
  const fallback = states[state] || [22.8, 82.5];
  const queries = [
   `${city}, ${state}, India`,
@@ -735,15 +1122,40 @@ async function geocodeDistrict(city, state){
     const lat = parseFloat(results[0].lat);
     const lng = parseFloat(results[0].lon);
     if(!Number.isNaN(lat) && !Number.isNaN(lng)){
-     return { lat, lng };
+     cachedPreviewGeo = { key, lat, lng, matched: true };
+     return { lat, lng, matched: true };
     }
    }
-  } catch(_e){ /* Fall through to next query or state fallback */ }
+  } catch(_e){}
  }
- return { lat: fallback[0], lng: fallback[1] };
+ return { lat: fallback[0], lng: fallback[1], matched: false };
 }
 
-/* Only offsets pins if two friends are in the exact same district/city */
+function triggerLiveGeoCheck(){
+ clearTimeout(geoDebounceTimer);
+ const city = $('profileCity').value.trim();
+ const state = $('profileState').value;
+ const hint = $('geoHint');
+ if(!state || city.length < 2){
+  hint.className = 'geo-hint';
+  hint.textContent = 'Select your state and enter your district/city to locate your pin.';
+  return;
+ }
+ hint.className = 'geo-hint';
+ hint.textContent = `Searching coordinates for ${city}, ${state}…`;
+ geoDebounceTimer = setTimeout(async () => {
+  const res = await geocodeDistrict(city, state);
+  if(res.matched){
+   hint.className = 'geo-hint ok';
+   hint.textContent = `✓ Located ${city}, ${state}`;
+   map.flyTo([res.lat, res.lng], 7, { duration: 0.6 });
+  } else {
+   hint.className = 'geo-hint';
+   hint.textContent = `Will pin in ${state} (${city})`;
+  }
+ }, 550);
+}
+
 function findNonOverlappingPoint(base, placedPoints){
  if(!base) return null;
  const minLatGap = 0.45;
@@ -842,6 +1254,7 @@ function renderMembers(friends){
   map.fitBounds(L.latLngBounds(points), { padding: [70, 70], maxZoom: 7.5 });
  }
 
+ $('mapPillText').textContent = `You + ${friends.length} friend${friends.length === 1 ? '' : 's'} pinned`;
  $('mapCaption').textContent = (friends.length + 1) + ' people shown: you and ' + friends.length + ' connected friend(s). Click any person to center on their pin.';
  $('memberCount').textContent = (friends.length + 1);
 
@@ -874,7 +1287,12 @@ function renderMembers(friends){
   const small = document.createElement('small');
   small.textContent = person.city + ', ' + person.state;
   info.append(nameRow, small);
-  row.append(avatar, info);
+
+  const chip = document.createElement('span');
+  chip.className = 'focus-chip';
+  chip.textContent = 'Locate';
+
+  row.append(avatar, info, chip);
 
   row.addEventListener('click', () => {
    const m = markerIndex.get(person.id);
@@ -908,14 +1326,15 @@ function openProfileForm(existingProfile = null){
   $('cancelEditButton').classList.remove('hidden');
   renderAvatarContent($('avatarPreview'), existingProfile);
  } else {
-  $('profileFormTitle').textContent = 'Complete your profile';
-  const emailPrefix = (currentUser?.email || '').split('@')[0].replace(/[._-]+/g, ' ');
+  $('profileFormTitle').textContent = 'Pin yourself on the map';
+  const emailPrefix = (currentUser?.email || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
   $('profileName').value = emailPrefix;
   $('profileCity').value = '';
   $('profileState').value = '';
   $('cancelEditButton').classList.add('hidden');
   $('avatarPreview').textContent = initials($('profileName').value);
  }
+ syncLivePinPreview();
  showPanel('profileSetup');
 }
 
@@ -973,7 +1392,8 @@ async function loadAccount(){
   currentProfile = null;
   showPanel('authPanel');
   clearMap();
-  $('mapCaption').textContent = 'Enter your email to open or create your personal network map.';
+  $('mapPillText').textContent = 'Ready to pin your circle';
+  $('mapCaption').textContent = 'Enter your email on the right to open or create your personal network map.';
   return;
  }
 
@@ -999,12 +1419,11 @@ async function loadAccount(){
  if(!profile){
   openProfileForm(null);
   if(currentInviteToken){
-   showMessage('profileMessage', 'You joined through an invitation! Pin your location below to connect with your friend.');
+   showMessage('profileMessage', 'You joined through an invitation! Pin your district/city below to connect with your friend.');
   }
   return;
  }
 
- /* Auto-upgrade older profiles that didn't have district lat/lng saved yet */
  if(profile.lat == null || profile.lng == null){
   const coords = await geocodeDistrict(profile.city, profile.state);
   profile.lat = coords.lat;
@@ -1075,7 +1494,7 @@ $('emailOnlyForm').addEventListener('submit', async e => {
   showMessage('authMessage', err.message, 'error');
  } finally{
   button.disabled = false;
-  button.textContent = 'Continue with email →';
+  button.textContent = 'Create / Open My Map →';
  }
 });
 
@@ -1087,16 +1506,15 @@ $('profilePhotoInput').addEventListener('change', async e => {
   pendingAvatarDataUrl = dataUrl;
   pendingAvatarBlob = blob;
   renderAvatarContent($('avatarPreview'), { avatar_url: dataUrl, display_name: $('profileName').value });
+  syncLivePinPreview();
  } catch(err){
   showMessage('profileMessage', err.message, 'error');
  }
 });
 
-$('profileName').addEventListener('input', () => {
- if(!pendingAvatarDataUrl){
-  $('avatarPreview').textContent = initials($('profileName').value);
- }
-});
+$('profileName').addEventListener('input', syncLivePinPreview);
+$('profileCity').addEventListener('input', triggerLiveGeoCheck);
+$('profileState').addEventListener('change', triggerLiveGeoCheck);
 
 $('editProfileButton').addEventListener('click', () => openProfileForm(currentProfile));
 $('cancelEditButton').addEventListener('click', () => {
@@ -1142,7 +1560,7 @@ $('profileForm').addEventListener('submit', async e => {
   await redeemPendingInvite();
   await loadNetwork();
  } catch(err){ showMessage('profileMessage', err.message, 'error'); }
- finally{ button.disabled = false; button.textContent = 'Save & pin my location'; }
+ finally{ button.disabled = false; button.textContent = '📍 Save & Pin My Location'; }
 });
 
 $('createInvite').addEventListener('click', async () => {
@@ -1154,7 +1572,8 @@ $('createInvite').addEventListener('click', async () => {
   const link = location.origin + location.pathname + '?invite=' + encodeURIComponent(data);
   $('inviteLink').value = link;
   $('copyLink').disabled = false;
-  showMessage('dashboardMessage','Invitation link created. Share it only with the friend you want to connect.','success');
+  $('shareWhatsApp').classList.remove('hidden');
+  showMessage('dashboardMessage','Invitation link ready! Share it with the friend you want to connect.','success');
  } catch(err){ showMessage('dashboardMessage', err.message, 'error'); }
  finally{ button.disabled = false; button.textContent = 'Create invitation link'; }
 });
@@ -1162,12 +1581,19 @@ $('createInvite').addEventListener('click', async () => {
 $('copyLink').addEventListener('click', async () => {
  try{
   await navigator.clipboard.writeText($('inviteLink').value);
-  showMessage('dashboardMessage','Invitation link copied.','success');
+  showMessage('dashboardMessage','Invitation link copied to clipboard.','success');
  } catch(e){
   $('inviteLink').select();
   document.execCommand('copy');
   showMessage('dashboardMessage','Select and copy the invitation link.','success');
  }
+});
+
+$('shareWhatsApp').addEventListener('click', () => {
+ const link = $('inviteLink').value;
+ if(!link) return;
+ const msg = `Join my India Friends Network map so we can pin our cities and stay connected: ${link}`;
+ window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
 });
 
 $('refreshButton').addEventListener('click', async () => {
