@@ -4,93 +4,592 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>India Friends Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
+:root{
+ --bg:#f1f5f9;
+ --surface:#ffffff;
+ --surface-soft:#f8fafc;
+ --navy:#0f172a;
+ --primary:#2563eb;
+ --primary-hover:#1d4ed8;
+ --primary-soft:#eff6ff;
+ --text:#0f172a;
+ --muted:#64748b;
+ --border:#e2e8f0;
+ --danger:#dc2626;
+ --danger-soft:#fef2f2;
+ --success:#059669;
+ --success-soft:#ecfdf5;
+ --shadow:0 10px 30px -10px rgba(15,23,42,.08),0 2px 6px rgba(15,23,42,.04);
+}
 *{box-sizing:border-box}
-body{margin:0;font:15px Arial,sans-serif;background:#f3f5f9;color:#172033}
-header{background:#14213d;color:white;padding:18px 22px;font-size:21px;font-weight:bold}
-main{max-width:1150px;margin:22px auto;padding:0 14px;display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
-section{background:white;border-radius:14px;padding:17px;box-shadow:0 3px 15px #0000000c;min-width:0}
-h2{font-size:18px;margin:0 0 12px}
-p{color:#667085;font-size:13px;line-height:1.5}
-#map{height:560px;border-radius:10px;overflow:hidden;background:#e8edf5}
-label{display:block;font-weight:bold;font-size:13px;margin:11px 0 5px}
-input,select{width:100%;padding:11px;border:1px solid #d6dbe5;border-radius:8px;font-size:14px;background:white}
-button{border:0;border-radius:8px;background:#315efb;color:white;padding:11px 14px;font-weight:bold;cursor:pointer;margin-top:12px}
+body{
+ margin:0;
+ font:14.5px/1.5 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+ background:var(--bg);
+ color:var(--text);
+ -webkit-font-smoothing:antialiased;
+}
+header{
+ background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);
+ color:#fff;
+ padding:16px 24px;
+ border-bottom:1px solid rgba(255,255,255,.08);
+ position:sticky;
+ top:0;
+ z-index:1000;
+}
+.header-inner{
+ max-width:1220px;
+ margin:0 auto;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+}
+.brand{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ font-size:19px;
+ font-weight:700;
+ letter-spacing:-.02em;
+}
+.brand-badge{
+ font-size:11px;
+ font-weight:600;
+ text-transform:uppercase;
+ letter-spacing:.06em;
+ background:rgba(59,130,246,.22);
+ color:#93c5fd;
+ padding:4px 10px;
+ border-radius:999px;
+ border:1px solid rgba(147,197,253,.25);
+}
+main{
+ max-width:1220px;
+ margin:24px auto;
+ padding:0 16px 36px;
+ display:grid;
+ grid-template-columns:1.4fr 1fr;
+ gap:20px;
+ align-items:start;
+}
+section.card{
+ background:var(--surface);
+ border-radius:18px;
+ padding:22px;
+ border:1px solid var(--border);
+ box-shadow:var(--shadow);
+ min-width:0;
+}
+.card-header{
+ display:flex;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:12px;
+ margin-bottom:14px;
+}
+h2{
+ font-size:18px;
+ font-weight:700;
+ letter-spacing:-.015em;
+ margin:0 0 4px;
+}
+p{
+ color:var(--muted);
+ font-size:13.5px;
+ margin:0 0 12px;
+}
+#map{
+ height:580px;
+ border-radius:14px;
+ overflow:hidden;
+ background:#0b1324;
+ border:1px solid var(--border);
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);
+}
+#mapCaption{
+ margin:12px 0 0;
+ font-size:12.5px;
+ color:var(--muted);
+ display:flex;
+ align-items:center;
+ gap:6px;
+}
+label{
+ display:block;
+ font-weight:600;
+ font-size:13px;
+ color:#334155;
+ margin:13px 0 6px;
+}
+input,select{
+ width:100%;
+ padding:11px 13px;
+ border:1px solid var(--border);
+ border-radius:10px;
+ font:inherit;
+ font-size:14px;
+ background:var(--surface);
+ color:var(--text);
+ transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus{
+ outline:none;
+ border-color:var(--primary);
+ box-shadow:0 0 0 3px rgba(37,99,235,.14);
+}
+input[readonly]{
+ background:var(--surface-soft);
+ color:#475569;
+}
+button{
+ border:0;
+ border-radius:10px;
+ background:var(--primary);
+ color:#fff;
+ padding:11px 16px;
+ font:inherit;
+ font-size:13.5px;
+ font-weight:600;
+ cursor:pointer;
+ margin-top:12px;
+ transition:background .15s,transform .05s,box-shadow .15s;
+}
+button:hover:not(:disabled){background:var(--primary-hover)}
+button:active:not(:disabled){transform:translateY(1px)}
 button:disabled{opacity:.55;cursor:not-allowed}
-button.secondary{background:#e9edff;color:#2448c7}
-button.danger{background:#fff0f0;color:#b42318}
-.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+button.secondary{
+ background:var(--primary-soft);
+ color:var(--primary);
+}
+button.secondary:hover:not(:disabled){background:#dbeafe}
+button.ghost{
+ background:var(--surface-soft);
+ color:#334155;
+ border:1px solid var(--border);
+}
+button.ghost:hover:not(:disabled){background:#f1f5f9}
+button.danger{
+ background:var(--danger-soft);
+ color:var(--danger);
+}
+button.danger:hover:not(:disabled){background:#fee2e2}
+.actions{
+ display:flex;
+ gap:9px;
+ flex-wrap:wrap;
+}
+.actions button{flex:1}
+.tab-bar{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ background:var(--surface-soft);
+ padding:4px;
+ border-radius:12px;
+ border:1px solid var(--border);
+ margin-bottom:14px;
+}
+.tab-bar button{
+ margin:0;
+ background:transparent;
+ color:var(--muted);
+ box-shadow:none;
+ border-radius:9px;
+ padding:9px 12px;
+}
+.tab-bar button.active{
+ background:#fff;
+ color:var(--text);
+ box-shadow:0 1px 3px rgba(15,23,42,.08);
+}
 .hidden{display:none!important}
-.friend{display:flex;align-items:center;gap:10px;border-top:1px solid #eee;padding:10px 0}
-.avatar{width:39px;height:39px;flex:0 0 39px;border-radius:50%;display:grid;place-items:center;background:#e9edff;color:#2448c7;font-weight:bold;font-size:16px}
-.friend-info{flex:1;min-width:0}.friend small{display:block;color:#667085;margin-top:3px}
-.note{font-size:12px;background:#fff8e7;padding:11px;border-radius:8px;color:#755515;margin-top:14px;line-height:1.5}
-.status{font-size:13px;padding:10px;border-radius:8px;margin:10px 0;background:#eef4ff;color:#2448c7;line-height:1.45}
-.status.error{background:#fff0f0;color:#b42318}.status.success{background:#ecfdf3;color:#067647}
-hr{border:0;border-top:1px solid #eee;margin:18px 0}
-.member-count{font-size:12px;color:#667085;margin-left:5px}
-#inviteLink{font-size:12px}
-@media(max-width:760px){main{grid-template-columns:1fr;margin:14px auto}#map{height:430px}header{font-size:19px}}
+
+/* Avatar Uploader */
+.avatar-picker{
+ display:flex;
+ align-items:center;
+ gap:14px;
+ padding:12px;
+ background:var(--surface-soft);
+ border:1px dashed #cbd5e1;
+ border-radius:12px;
+ margin-top:6px;
+}
+.avatar-preview{
+ width:62px;
+ height:62px;
+ border-radius:50%;
+ flex:0 0 62px;
+ background:var(--primary-soft);
+ color:var(--primary);
+ display:grid;
+ place-items:center;
+ font-weight:700;
+ font-size:22px;
+ overflow:hidden;
+ border:2px solid #fff;
+ box-shadow:0 2px 8px rgba(15,23,42,.12);
+}
+.avatar-preview img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ display:block;
+}
+.avatar-picker-controls{flex:1;min-width:0}
+.avatar-picker-controls small{
+ display:block;
+ color:var(--muted);
+ font-size:12px;
+ margin-top:4px;
+}
+.file-btn{
+ display:inline-block;
+ background:#fff;
+ border:1px solid var(--border);
+ color:var(--text);
+ padding:7px 12px;
+ border-radius:8px;
+ font-size:12.5px;
+ font-weight:600;
+ cursor:pointer;
+}
+.file-btn:hover{background:#f8fafc}
+input[type="file"]{display:none}
+
+/* Dashboard Profile Header */
+.me-banner{
+ display:flex;
+ align-items:center;
+ gap:13px;
+ padding:13px;
+ border-radius:14px;
+ background:linear-gradient(135deg,#eff6ff 0%,#f8fafc 100%);
+ border:1px solid #dbeafe;
+ margin-bottom:14px;
+}
+.me-banner-info{flex:1;min-width:0}
+.me-banner-info h2{font-size:16.5px;margin:0}
+.me-banner-info p{margin:2px 0 0;font-size:12.5px}
+.edit-mini-btn{
+ margin:0;
+ padding:7px 11px;
+ font-size:12px;
+ background:#fff;
+ color:var(--primary);
+ border:1px solid #bfdbfe;
+}
+
+/* Friend List */
+.friend{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:10px;
+ border-radius:12px;
+ border:1px solid transparent;
+ transition:background .15s,border-color .15s;
+ cursor:pointer;
+}
+.friend:hover{
+ background:var(--surface-soft);
+ border-color:var(--border);
+}
+.avatar{
+ width:42px;
+ height:42px;
+ flex:0 0 42px;
+ border-radius:50%;
+ display:grid;
+ place-items:center;
+ background:var(--primary-soft);
+ color:var(--primary);
+ font-weight:700;
+ font-size:16px;
+ overflow:hidden;
+ border:2px solid #fff;
+ box-shadow:0 2px 6px rgba(15,23,42,.1);
+}
+.avatar img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ display:block;
+}
+.friend-info{flex:1;min-width:0}
+.friend-name{
+ font-weight:600;
+ font-size:14px;
+ display:flex;
+ align-items:center;
+ gap:6px;
+}
+.you-tag{
+ font-size:10.5px;
+ font-weight:700;
+ background:var(--primary-soft);
+ color:var(--primary);
+ padding:2px 7px;
+ border-radius:999px;
+}
+.friend small{
+ display:block;
+ color:var(--muted);
+ font-size:12.5px;
+ margin-top:2px;
+}
+
+.note{
+ font-size:12px;
+ background:#fffbeb;
+ border:1px solid #fde68a;
+ padding:12px 13px;
+ border-radius:11px;
+ color:#78350f;
+ margin-top:16px;
+ line-height:1.5;
+}
+.status{
+ font-size:13px;
+ padding:10px 12px;
+ border-radius:10px;
+ margin:12px 0;
+ background:var(--primary-soft);
+ color:var(--primary);
+ border:1px solid #bfdbfe;
+ line-height:1.45;
+}
+.status.error{background:var(--danger-soft);color:var(--danger);border-color:#fecaca}
+.status.success{background:var(--success-soft);color:var(--success);border-color:#a7f3d0}
+hr{border:0;border-top:1px solid var(--border);margin:18px 0}
+.member-count{
+ font-size:12px;
+ font-weight:600;
+ background:var(--surface-soft);
+ border:1px solid var(--border);
+ color:var(--muted);
+ padding:2px 8px;
+ border-radius:999px;
+ margin-left:6px;
+}
+#inviteLink{font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* Custom Map Pin with Photo + Name Label */
+.custom-pin-wrap{
+ background:transparent!important;
+ border:0!important;
+}
+.pin-container{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ transform:translate(-50%,-100%);
+ pointer-events:auto;
+}
+.pin-head{
+ width:44px;
+ height:44px;
+ border-radius:50%;
+ background:#2563eb;
+ border:3px solid #ffffff;
+ box-shadow:0 6px 16px rgba(0,0,0,.42);
+ overflow:hidden;
+ display:grid;
+ place-items:center;
+ color:#fff;
+ font-weight:700;
+ font-size:16px;
+ position:relative;
+}
+.pin-head.is-me{
+ border-color:#facc15;
+ background:#0f172a;
+}
+.pin-head img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ display:block;
+}
+.pin-pointer{
+ width:0;
+ height:0;
+ border-left:7px solid transparent;
+ border-right:7px solid transparent;
+ border-top:9px solid #ffffff;
+ margin-top:-1px;
+ filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));
+}
+.pin-head.is-me + .pin-pointer{
+ border-top-color:#facc15;
+}
+.pin-label{
+ margin-top:3px;
+ background:rgba(15,23,42,.92);
+ color:#ffffff;
+ font:600 11.5px/1.2 'Plus Jakarta Sans',sans-serif;
+ padding:4px 9px;
+ border-radius:999px;
+ white-space:nowrap;
+ border:1px solid rgba(255,255,255,.22);
+ box-shadow:0 3px 10px rgba(0,0,0,.38);
+ max-width:145px;
+ overflow:hidden;
+ text-overflow:ellipsis;
+}
+.pin-label.is-me{
+ background:#facc15;
+ color:#0f172a;
+ border-color:#fef08a;
+}
+
+/* Leaflet Popup Polish */
+.leaflet-popup-content-wrapper{
+ border-radius:12px!important;
+ box-shadow:0 10px 25px rgba(15,23,42,.2)!important;
+}
+.popup-card{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ min-width:170px;
+}
+.popup-avatar{
+ width:38px;
+ height:38px;
+ border-radius:50%;
+ overflow:hidden;
+ background:#eff6ff;
+ color:#2563eb;
+ display:grid;
+ place-items:center;
+ font-weight:700;
+ flex-shrink:0;
+}
+.popup-avatar img{width:100%;height:100%;object-fit:cover}
+
+@media(max-width:860px){
+ main{grid-template-columns:1fr;margin:16px auto}
+ #map{height:440px}
+ header{padding:14px 16px}
+ .brand{font-size:17px}
+}
 </style>
 </head>
 <body>
-<header>🗺️ India Friends Network</header>
+<header>
+ <div class="header-inner">
+  <div class="brand">🗺️ India Friends Network</div>
+  <span class="brand-badge">Private Circle Map</span>
+ </div>
+</header>
+
 <main>
-<section>
- <h2>My friends across India</h2>
- <p>Your personal map. It shows you and the friends directly connected to your account.</p>
+<section class="card">
+ <div class="card-header">
+  <div>
+   <h2>My friends across India</h2>
+   <p>Your personal map showing you and the friends directly connected to your account.</p>
+  </div>
+ </div>
  <div id="map"></div>
  <p id="mapCaption">Sign in to load your personal network map.</p>
 </section>
-<section>
+
+<section class="card">
  <div id="authPanel">
   <h2>Welcome to the network</h2>
-  <p>Create an account or sign in. Use an email address you can access.</p>
-  <div class="actions">
-   <button type="button" id="showSignup">Create account</button>
-   <button type="button" class="secondary" id="showLogin">Sign in</button>
+  <p>Create an account or sign in with an email address you can access.</p>
+  <div class="tab-bar">
+   <button type="button" id="showSignup" class="active">Create account</button>
+   <button type="button" id="showLogin">Sign in</button>
   </div>
   <form id="signupForm">
-   <label>Your name</label><input id="signupName" required maxlength="50" autocomplete="name" placeholder="Your name">
-   <label>Email</label><input id="signupEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-   <label>Password (at least 8 characters)</label><input id="signupPassword" type="password" required minlength="8" autocomplete="new-password">
-   <button type="submit" id="signupButton">Create account</button>
+   <label>Your name</label>
+   <input id="signupName" required maxlength="50" autocomplete="name" placeholder="e.g. Aarav Sharma">
+   <label>Email</label>
+   <input id="signupEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+   <label>Password (at least 8 characters)</label>
+   <input id="signupPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="••••••••">
+   <button type="submit" id="signupButton" style="width:100%">Create account</button>
   </form>
   <form id="loginForm" class="hidden">
-   <label>Email</label><input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-   <label>Password</label><input id="loginPassword" type="password" required autocomplete="current-password">
-   <button type="submit" id="loginButton">Sign in</button>
+   <label>Email</label>
+   <input id="loginEmail" type="email" required autocomplete="email" placeholder="you@example.com">
+   <label>Password</label>
+   <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
+   <button type="submit" id="loginButton" style="width:100%">Sign in</button>
   </form>
   <div id="authMessage" class="status hidden" role="status"></div>
  </div>
 
  <div id="profileSetup" class="hidden">
-  <h2>Complete your profile</h2>
-  <p>Add your city and state. The map uses an approximate city/state marker, not live location tracking.</p>
+  <h2 id="profileFormTitle">Complete your profile</h2>
+  <p>Add your photo, city, and state. The map places your pin in your city/state—never live GPS tracking.</p>
   <form id="profileForm">
-   <label>Your name</label><input id="profileName" required maxlength="50">
-   <label>Your city</label><input id="profileCity" required maxlength="60" placeholder="e.g. Godda">
-   <label>Your state / UT</label><select id="profileState" required></select>
-   <button type="submit" id="saveProfileButton">Save my profile</button>
+   <label>Profile photo</label>
+   <div class="avatar-picker">
+    <div class="avatar-preview" id="avatarPreview">?</div>
+    <div class="avatar-picker-controls">
+     <label class="file-btn" for="profilePhotoInput" style="margin:0">Choose photo</label>
+     <input id="profilePhotoInput" type="file" accept="image/*">
+     <small>JPG, PNG or WebP. Automatically resized for fast loading.</small>
+    </div>
+   </div>
+
+   <label>Your name</label>
+   <input id="profileName" required maxlength="50" placeholder="Your display name">
+   <label>Your city</label>
+   <input id="profileCity" required maxlength="60" placeholder="e.g. Godda">
+   <label>Your state / UT</label>
+   <select id="profileState" required></select>
+
+   <div class="actions">
+    <button type="submit" id="saveProfileButton">Save my profile</button>
+    <button type="button" id="cancelEditButton" class="ghost hidden">Cancel</button>
+   </div>
   </form>
   <div id="profileMessage" class="status hidden" role="status"></div>
  </div>
 
  <div id="dashboard" class="hidden">
-  <h2 id="welcome"></h2>
-  <p>Your account has its own map. Friends who accept your invitation will appear here, and you will appear on their maps too.</p>
+  <div class="me-banner">
+   <div class="avatar" id="meAvatar"></div>
+   <div class="me-banner-info">
+    <h2 id="welcome"></h2>
+    <p id="meLocation"></p>
+   </div>
+   <button type="button" id="editProfileButton" class="edit-mini-btn">Edit profile</button>
+  </div>
+
+  <p>Friends who accept your invitation appear on your map, and you appear on theirs.</p>
   <label>Your invitation link</label>
-  <input id="inviteLink" readonly>
-  <div class="actions"><button id="createInvite">Create invitation link</button><button id="copyLink" class="secondary" disabled>Copy link</button></div>
+  <input id="inviteLink" readonly placeholder="Click below to generate a single-use invite link">
+  <div class="actions">
+   <button id="createInvite">Create invitation link</button>
+   <button id="copyLink" class="secondary" disabled>Copy link</button>
+  </div>
   <div id="dashboardMessage" class="status hidden" role="status"></div>
+
   <hr>
   <h2>My network <span id="memberCount" class="member-count"></span></h2>
   <div id="members"></div>
-  <div class="actions"><button id="refreshButton" class="secondary">Refresh network</button><button id="signOutButton" class="danger">Sign out</button></div>
+
+  <div class="actions" style="margin-top:10px">
+   <button id="refreshButton" class="ghost">Refresh network</button>
+   <button id="signOutButton" class="danger">Sign out</button>
+  </div>
  </div>
 
- <div class="note"><b>Privacy:</b> Your profile is visible to you and your accepted friends. Invitation links should only be shared with people you trust. This site stores city/state only; it does not track live location. Never use a password you use on another important account.</div>
+ <div class="note">
+  <b>Privacy:</b> Your profile and photo are visible only to you and your accepted friends. Share invitation links only with people you trust. This site stores city/state only; it never tracks live location.
+ </div>
 </section>
 </main>
 
@@ -102,190 +601,493 @@ const SUPABASE_URL = "https://hqftomrnhnohcshdrcbw.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxZnRvbXJuaG5vaGNzaGRyY2J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzcxNTMsImV4cCI6MjExMjkxMzE1M30.OKJGkM-t0zncd-STFW4J9ClnakpssDnh2wenb28Ic7k";
 
 const states = {
-"Andhra Pradesh":[16.5062,80.648],"Arunachal Pradesh":[27.0844,93.6053],"Assam":[26.1445,91.7362],"Bihar":[25.5941,85.1376],"Chhattisgarh":[21.2514,81.6296],"Goa":[15.4909,73.8278],"Gujarat":[23.0225,72.5714],"Haryana":[29.0588,76.0856],"Himachal Pradesh":[31.1048,77.1734],"Jharkhand":[23.3441,85.3096],"Karnataka":[12.9716,77.5946],"Kerala":[8.5241,76.9366],"Madhya Pradesh":[23.2599,77.4126],"Maharashtra":[19.076,72.8777],"Manipur":[24.817,93.9368],"Meghalaya":[25.5788,91.8933],"Mizoram":[23.7271,92.7176],"Nagaland":[25.6751,94.1086],"Odisha":[20.2961,85.8245],"Punjab":[31.1471,75.3412],"Rajasthan":[26.9124,75.7873],"Sikkim":[27.3314,88.6138],"Tamil Nadu":[13.0827,80.2707],"Telangana":[17.385,78.4867],"Tripura":[23.8315,91.2868],"Uttar Pradesh":[26.8467,80.9462],"Uttarakhand":[30.3165,78.0322],"West Bengal":[22.5726,88.3639],"Delhi":[28.6139,77.209],"Jammu and Kashmir":[34.0837,74.7973],"Ladakh":[34.1526,77.5771],"Puducherry":[11.9416,79.8083],"Chandigarh":[30.7333,76.7794],"Andaman and Nicobar Islands":[11.7401,92.6586],"Lakshadweep":[10.5667,72.6417],"Dadra and Nagar Haveli and Daman and Diu":[20.3974,72.8328]
+ "Andhra Pradesh":[16.5062,80.648],"Arunachal Pradesh":[27.0844,93.6053],"Assam":[26.1445,91.7362],
+ "Bihar":[25.5941,85.1376],"Chhattisgarh":[21.2514,81.6296],"Goa":[15.4909,73.8278],
+ "Gujarat":[23.0225,72.5714],"Haryana":[29.0588,76.0856],"Himachal Pradesh":[31.1048,77.1734],
+ "Jharkhand":[23.3441,85.3096],"Karnataka":[12.9716,77.5946],"Kerala":[8.5241,76.9366],
+ "Madhya Pradesh":[23.2599,77.4126],"Maharashtra":[19.076,72.8777],"Manipur":[24.817,93.9368],
+ "Meghalaya":[25.5788,91.8933],"Mizoram":[23.7271,92.7176],"Nagaland":[25.6751,94.1086],
+ "Odisha":[20.2961,85.8245],"Punjab":[31.1471,75.3412],"Rajasthan":[26.9124,75.7873],
+ "Sikkim":[27.3314,88.6138],"Tamil Nadu":[13.0827,80.2707],"Telangana":[17.385,78.4867],
+ "Tripura":[23.8315,91.2868],"Uttar Pradesh":[26.8467,80.9462],"Uttarakhand":[30.3165,78.0322],
+ "West Bengal":[22.5726,88.3639],"Delhi":[28.6139,77.209],"Jammu and Kashmir":[34.0837,74.7973],
+ "Ladakh":[34.1526,77.5771],"Puducherry":[11.9416,79.8083],"Chandigarh":[30.7333,76.7794],
+ "Andaman and Nicobar Islands":[11.7401,92.6586],"Lakshadweep":[10.5667,72.6417],
+ "Dadra and Nagar Haveli and Daman and Diu":[20.3974,72.8328]
 };
 
 const $ = id => document.getElementById(id);
-const map = L.map('map').setView([22.8,82.5],4.5);
+const map = L.map('map').setView([22.8,82.5],4.6);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
  maxZoom:18, attribution:'Tiles &copy; Esri'
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
+const markerIndex = new Map();
+
 let supabaseClient = null;
 let currentUser = null;
 let currentProfile = null;
+let pendingAvatarDataUrl = null;
+let pendingAvatarBlob = null;
 let currentInviteToken = new URLSearchParams(location.search).get('invite');
 
 function fillStateSelect(){
- const select=$('profileState');
- select.innerHTML='<option value="">Choose state / UT</option>';
- Object.keys(states).sort().forEach(name=>select.add(new Option(name,name)));
+ const select = $('profileState');
+ select.innerHTML = '<option value="">Choose state / UT</option>';
+ Object.keys(states).sort().forEach(name => select.add(new Option(name, name)));
 }
 fillStateSelect();
 
-function showMessage(id,message,type=''){
- const el=$(id); el.textContent=message; el.className='status'+(type?' '+type:'');
+function showMessage(id, message, type = ''){
+ const el = $(id);
+ el.textContent = message;
+ el.className = 'status' + (type ? ' ' + type : '');
 }
-function hideMessage(id){$(id).classList.add('hidden')}
+function hideMessage(id){ $(id).classList.add('hidden'); }
 function showPanel(id){
- ['authPanel','profileSetup','dashboard'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+ ['authPanel','profileSetup','dashboard'].forEach(x => $(x).classList.toggle('hidden', x !== id));
 }
 function escapeHtml(value){
- return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function initials(name){return String(name||'?').trim().charAt(0).toUpperCase()||'?'}
-function clearMap(){markers.clearLayers()}
-function addMarker(person,isMe=false){
- const point=states[person.state]; if(!point)return;
- const marker=L.marker(point).addTo(markers);
- marker.bindPopup('<b>'+escapeHtml(person.display_name)+(isMe?' (You)':'')+'</b><br>'+escapeHtml(person.city)+', '+escapeHtml(person.state));
+function initials(name){
+ return String(name || '?').trim().charAt(0).toUpperCase() || '?';
 }
-function renderMembers(friends){
- clearMap();
- if(currentProfile)addMarker(currentProfile,true);
- friends.forEach(friend=>addMarker(friend));
- $('mapCaption').textContent=(friends.length+1)+' people shown: you and '+friends.length+' connected friend(s). Markers represent approximate state/city locations.';
- $('memberCount').textContent='('+(friends.length+1)+')';
- const box=$('members'); box.innerHTML='';
- const all=[...(currentProfile?[{...currentProfile,isMe:true}]:[]),...friends];
- if(!all.length){box.textContent='No connected members yet.';return;}
- all.forEach(person=>{
-  const row=document.createElement('div');row.className='friend';
-  const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=initials(person.display_name);
-  const info=document.createElement('div');info.className='friend-info';
-  const strong=document.createElement('b');strong.textContent=person.display_name+(person.isMe?' (You)':'');
-  const small=document.createElement('small');small.textContent=person.city+', '+person.state;
-  info.append(strong,small);row.append(avatar,info);box.appendChild(row);
+function renderAvatarContent(container, person){
+ container.innerHTML = '';
+ if(person?.avatar_url){
+  const img = document.createElement('img');
+  img.src = person.avatar_url;
+  img.alt = person.display_name || 'Avatar';
+  img.onerror = () => { container.textContent = initials(person.display_name); };
+  container.appendChild(img);
+ } else {
+  container.textContent = initials(person?.display_name);
+ }
+}
+
+/* Compress & crop uploaded photo to 250x250 JPEG */
+function processImageFile(file){
+ return new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onerror = () => reject(new Error('Could not read selected image.'));
+  reader.onload = () => {
+   const img = new Image();
+   img.onerror = () => reject(new Error('Invalid image file.'));
+   img.onload = () => {
+    const size = 250;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const minSide = Math.min(img.width, img.height);
+    const sx = (img.width - minSide) / 2;
+    const sy = (img.height - minSide) / 2;
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+    canvas.toBlob(blob => resolve({ dataUrl, blob }), 'image/jpeg', 0.82);
+   };
+   img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
  });
 }
 
+/* Slight deterministic offset so multiple friends in the same state don't overlap */
+function getJitteredCoords(person, sameStateIndex){
+ const base = states[person.state];
+ if(!base) return null;
+ if(sameStateIndex === 0) return base;
+ const angle = sameStateIndex * 2.1;
+ const radius = 0.28 + (sameStateIndex * 0.12);
+ return [base[0] + Math.sin(angle) * radius, base[1] + Math.cos(angle) * radius];
+}
+
+function clearMap(){
+ markers.clearLayers();
+ markerIndex.clear();
+}
+
+function addMarker(person, isMe = false, sameStateIndex = 0){
+ const point = getJitteredCoords(person, sameStateIndex);
+ if(!point) return null;
+
+ const safeName = escapeHtml(person.display_name);
+ const avatarHtml = person.avatar_url
+  ? `<img src="${escapeHtml(person.avatar_url)}" alt="${safeName}" onerror="this.remove()">`
+  : escapeHtml(initials(person.display_name));
+
+ const pinHtml = `
+  <div class="pin-container">
+   <div class="pin-head ${isMe ? 'is-me' : ''}">${avatarHtml}</div>
+   <div class="pin-pointer"></div>
+   <div class="pin-label ${isMe ? 'is-me' : ''}">${safeName}${isMe ? ' (You)' : ''}</div>
+  </div>
+ `;
+
+ const icon = L.divIcon({
+  className: 'custom-pin-wrap',
+  html: pinHtml,
+  iconSize: [0, 0],
+  iconAnchor: [0, 0],
+  popupAnchor: [0, -56]
+ });
+
+ const marker = L.marker(point, { icon, zIndexOffset: isMe ? 500 : 100 }).addTo(markers);
+ const popupAvatar = person.avatar_url
+  ? `<img src="${escapeHtml(person.avatar_url)}" alt="${safeName}">`
+  : escapeHtml(initials(person.display_name));
+
+ marker.bindPopup(`
+  <div class="popup-card">
+   <div class="popup-avatar">${popupAvatar}</div>
+   <div>
+    <b>${safeName}${isMe ? ' (You)' : ''}</b><br>
+    <span style="color:#64748b;font-size:12.5px">${escapeHtml(person.city)}, ${escapeHtml(person.state)}</span>
+   </div>
+  </div>
+ `);
+
+ if(person.id) markerIndex.set(person.id, marker);
+ return point;
+}
+
+function renderMembers(friends){
+ clearMap();
+ const stateCounts = {};
+ const points = [];
+ const all = [...(currentProfile ? [{...currentProfile, isMe:true}] : []), ...friends];
+
+ all.forEach(person => {
+  const count = stateCounts[person.state] || 0;
+  stateCounts[person.state] = count + 1;
+  const pt = addMarker(person, Boolean(person.isMe), count);
+  if(pt) points.push(pt);
+ });
+
+ if(points.length === 1){
+  map.setView(points[0], 6);
+ } else if(points.length > 1){
+  map.fitBounds(L.latLngBounds(points), { padding: [65, 65], maxZoom: 7 });
+ }
+
+ $('mapCaption').textContent = (friends.length + 1) + ' people shown: you and ' + friends.length + ' connected friend(s). Click any person to center on their pin.';
+ $('memberCount').textContent = (friends.length + 1);
+
+ const box = $('members');
+ box.innerHTML = '';
+ if(!all.length){ box.textContent = 'No connected members yet.'; return; }
+
+ all.forEach(person => {
+  const row = document.createElement('div');
+  row.className = 'friend';
+  row.title = 'Focus on map';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  renderAvatarContent(avatar, person);
+
+  const info = document.createElement('div');
+  info.className = 'friend-info';
+
+  const nameRow = document.createElement('div');
+  nameRow.className = 'friend-name';
+  nameRow.textContent = person.display_name;
+  if(person.isMe){
+   const tag = document.createElement('span');
+   tag.className = 'you-tag';
+   tag.textContent = 'You';
+   nameRow.appendChild(tag);
+  }
+
+  const small = document.createElement('small');
+  small.textContent = person.city + ', ' + person.state;
+  info.append(nameRow, small);
+  row.append(avatar, info);
+
+  row.addEventListener('click', () => {
+   const m = markerIndex.get(person.id);
+   if(m){
+    map.flyTo(m.getLatLng(), 7, { duration: 0.7 });
+    m.openPopup();
+   }
+  });
+
+  box.appendChild(row);
+ });
+}
+
+function updateDashboardHeader(profile){
+ $('welcome').textContent = profile.display_name;
+ $('meLocation').textContent = profile.city + ', ' + profile.state;
+ renderAvatarContent($('meAvatar'), profile);
+}
+
+function openProfileForm(existingProfile = null){
+ hideMessage('profileMessage');
+ pendingAvatarDataUrl = existingProfile?.avatar_url || null;
+ pendingAvatarBlob = null;
+ $('profilePhotoInput').value = '';
+
+ if(existingProfile){
+  $('profileFormTitle').textContent = 'Edit your profile';
+  $('profileName').value = existingProfile.display_name || '';
+  $('profileCity').value = existingProfile.city || '';
+  $('profileState').value = existingProfile.state || '';
+  $('cancelEditButton').classList.remove('hidden');
+  renderAvatarContent($('avatarPreview'), existingProfile);
+ } else {
+  $('profileFormTitle').textContent = 'Complete your profile';
+  $('profileName').value = currentUser?.user_metadata?.full_name || '';
+  $('profileCity').value = '';
+  $('profileState').value = '';
+  $('cancelEditButton').classList.add('hidden');
+  $('avatarPreview').textContent = initials($('profileName').value);
+ }
+ showPanel('profileSetup');
+}
+
+async function uploadOrEncodeAvatar(userId){
+ if(!pendingAvatarBlob) return pendingAvatarDataUrl || null;
+ const filePath = `${userId}/avatar-${Date.now()}.jpg`;
+ const { error: uploadError } = await supabaseClient.storage
+  .from('avatars')
+  .upload(filePath, pendingAvatarBlob, { contentType: 'image/jpeg', upsert: true });
+
+ if(!uploadError){
+  const { data } = supabaseClient.storage.from('avatars').getPublicUrl(filePath);
+  if(data?.publicUrl) return data.publicUrl;
+ }
+ /* Fallback to compact data URL if Storage bucket isn't configured yet */
+ return pendingAvatarDataUrl;
+}
+
 async function loadNetwork(){
- if(!currentUser)return;
- const {data:edges,error:edgeError}=await supabaseClient.from('friendships').select('friend_id').eq('user_id',currentUser.id);
- if(edgeError)throw edgeError;
- const ids=(edges||[]).map(x=>x.friend_id);
- let friends=[];
+ if(!currentUser) return;
+ const { data: edges, error: edgeError } = await supabaseClient
+  .from('friendships')
+  .select('friend_id')
+  .eq('user_id', currentUser.id);
+ if(edgeError) throw edgeError;
+
+ const ids = (edges || []).map(x => x.friend_id);
+ let friends = [];
  if(ids.length){
-  const {data,error}=await supabaseClient.from('profiles').select('id,display_name,city,state').in('id',ids);
-  if(error)throw error;
-  friends=data||[];
+  const { data, error } = await supabaseClient
+   .from('profiles')
+   .select('id,display_name,city,state,avatar_url')
+   .in('id', ids);
+  if(error) throw error;
+  friends = data || [];
  }
  renderMembers(friends);
 }
 
 async function loadAccount(){
- // getSession returns a normal null session when email confirmation is still pending.
- // getUser can return "Auth session missing!" in that expected signed-out state.
- const {data:{session},error:authError}=await supabaseClient.auth.getSession();
- if(authError)throw authError;
- const user=session?.user ?? null;
- currentUser=user;
- if(!user){currentProfile=null;showPanel('authPanel');clearMap();$('mapCaption').textContent='Sign in to load your personal network map.';return;}
- const {data:profile,error}=await supabaseClient.from('profiles').select('id,display_name,city,state').eq('id',user.id).maybeSingle();
- if(error)throw error;
- currentProfile=profile;
- if(!profile){
-  showPanel('profileSetup');
-  $('profileName').value=user.user_metadata?.full_name||'';
-  if(currentInviteToken)showMessage('profileMessage','You joined through an invitation. Save your profile to connect with the inviter.');
+ const { data: { session }, error: authError } = await supabaseClient.auth.getSession();
+ if(authError) throw authError;
+ const user = session?.user ?? null;
+ currentUser = user;
+
+ if(!user){
+  currentProfile = null;
+  showPanel('authPanel');
+  clearMap();
+  $('mapCaption').textContent = 'Sign in to load your personal network map.';
   return;
  }
+
+ const { data: profile, error } = await supabaseClient
+  .from('profiles')
+  .select('id,display_name,city,state,avatar_url')
+  .eq('id', user.id)
+  .maybeSingle();
+ if(error) throw error;
+
+ currentProfile = profile;
+ if(!profile){
+  openProfileForm(null);
+  if(currentInviteToken) showMessage('profileMessage','You joined through an invitation. Save your profile to connect with the inviter.');
+  return;
+ }
+
  showPanel('dashboard');
- $('welcome').textContent='Welcome, '+profile.display_name;
+ updateDashboardHeader(profile);
  await loadNetwork();
+
  if(currentInviteToken){
-  const {error:inviteError}=await supabaseClient.rpc('accept_invitation',{p_token:currentInviteToken});
-  if(inviteError)showMessage('dashboardMessage','Your profile is ready, but the invitation could not be accepted: '+inviteError.message,'error');
+  const { error: inviteError } = await supabaseClient.rpc('accept_invitation', { p_token: currentInviteToken });
+  if(inviteError) showMessage('dashboardMessage','Your profile is ready, but the invitation could not be accepted: ' + inviteError.message,'error');
   else showMessage('dashboardMessage','Invitation accepted! You are now connected.','success');
-  currentInviteToken=null;
-  history.replaceState({},document.title,location.pathname);
+  currentInviteToken = null;
+  history.replaceState({}, document.title, location.pathname);
   await loadNetwork();
  }
 }
 
 async function start(){
- if(!window.supabase){showPanel('authPanel');showMessage('authMessage','Could not load the Supabase library. Check your internet connection and reload.','error');return;}
- if(SUPABASE_URL.includes('PASTE_')||SUPABASE_ANON_KEY.includes('PASTE_')){
-  showPanel('authPanel');showMessage('authMessage','Add your Supabase project URL and publishable/anon key in the configuration section of this file.','error');return;
+ if(!window.supabase){
+  showPanel('authPanel');
+  showMessage('authMessage','Could not load the Supabase library. Check your internet connection and reload.','error');
+  return;
  }
- supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- supabaseClient.auth.onAuthStateChange((_event,_session)=>{setTimeout(()=>loadAccount().catch(e=>showMessage('authMessage',e.message,'error')),0)});
- try{await loadAccount()}catch(e){showPanel('authPanel');showMessage('authMessage',e.message,'error')}
+ if(SUPABASE_URL.includes('PASTE_') || SUPABASE_ANON_KEY.includes('PASTE_')){
+  showPanel('authPanel');
+  showMessage('authMessage','Add your Supabase project URL and publishable/anon key in the configuration section of this file.','error');
+  return;
+ }
+ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+ supabaseClient.auth.onAuthStateChange((_event, _session) => {
+  setTimeout(() => loadAccount().catch(e => showMessage('authMessage', e.message, 'error')), 0);
+ });
+ try { await loadAccount(); }
+ catch(e){ showPanel('authPanel'); showMessage('authMessage', e.message, 'error'); }
 }
 
-$('showSignup').addEventListener('click',()=>{$('signupForm').classList.remove('hidden');$('loginForm').classList.add('hidden');hideMessage('authMessage')});
-$('showLogin').addEventListener('click',()=>{$('loginForm').classList.remove('hidden');$('signupForm').classList.add('hidden');hideMessage('authMessage')});
+/* Auth Tabs */
+$('showSignup').addEventListener('click', () => {
+ $('signupForm').classList.remove('hidden');
+ $('loginForm').classList.add('hidden');
+ $('showSignup').classList.add('active');
+ $('showLogin').classList.remove('active');
+ hideMessage('authMessage');
+});
+$('showLogin').addEventListener('click', () => {
+ $('loginForm').classList.remove('hidden');
+ $('signupForm').classList.add('hidden');
+ $('showLogin').classList.add('active');
+ $('showSignup').classList.remove('active');
+ hideMessage('authMessage');
+});
 
-$('signupForm').addEventListener('submit',async e=>{
- e.preventDefault(); if(!supabaseClient)return;
- const button=$('signupButton');button.disabled=true;button.textContent='Creating account…';
+/* Photo selection preview */
+$('profilePhotoInput').addEventListener('change', async e => {
+ const file = e.target.files?.[0];
+ if(!file) return;
  try{
-  const email=$('signupEmail').value.trim();
-  const password=$('signupPassword').value;
-  const name=$('signupName').value.trim();
-  const redirect=location.origin+location.pathname+(currentInviteToken?'?invite='+encodeURIComponent(currentInviteToken):'');
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name},emailRedirectTo:redirect}});
-  if(error)throw error;
-  if(data.session){await loadAccount()}
+  const { dataUrl, blob } = await processImageFile(file);
+  pendingAvatarDataUrl = dataUrl;
+  pendingAvatarBlob = blob;
+  renderAvatarContent($('avatarPreview'), { avatar_url: dataUrl, display_name: $('profileName').value });
+ } catch(err){
+  showMessage('profileMessage', err.message, 'error');
+ }
+});
+
+$('profileName').addEventListener('input', () => {
+ if(!pendingAvatarDataUrl){
+  $('avatarPreview').textContent = initials($('profileName').value);
+ }
+});
+
+$('editProfileButton').addEventListener('click', () => openProfileForm(currentProfile));
+$('cancelEditButton').addEventListener('click', () => {
+ if(currentProfile) showPanel('dashboard');
+});
+
+$('signupForm').addEventListener('submit', async e => {
+ e.preventDefault();
+ if(!supabaseClient) return;
+ const button = $('signupButton');
+ button.disabled = true; button.textContent = 'Creating account…';
+ try{
+  const email = $('signupEmail').value.trim();
+  const password = $('signupPassword').value;
+  const name = $('signupName').value.trim();
+  const redirect = location.origin + location.pathname + (currentInviteToken ? '?invite=' + encodeURIComponent(currentInviteToken) : '');
+  const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: redirect } });
+  if(error) throw error;
+  if(data.session) await loadAccount();
   else showMessage('authMessage','Account created. Check your email for the confirmation link, then return to this website and sign in. Keep the invitation link if someone invited you.','success');
- }catch(err){showMessage('authMessage',err.message,'error')}
- finally{button.disabled=false;button.textContent='Create account'}
+ } catch(err){ showMessage('authMessage', err.message, 'error'); }
+ finally{ button.disabled = false; button.textContent = 'Create account'; }
 });
 
-$('loginForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!supabaseClient)return;
- const button=$('loginButton');button.disabled=true;button.textContent='Signing in…';
+$('loginForm').addEventListener('submit', async e => {
+ e.preventDefault();
+ if(!supabaseClient) return;
+ const button = $('loginButton');
+ button.disabled = true; button.textContent = 'Signing in…';
  try{
-  const {error}=await supabaseClient.auth.signInWithPassword({email:$('loginEmail').value.trim(),password:$('loginPassword').value});
-  if(error)throw error;
+  const { error } = await supabaseClient.auth.signInWithPassword({
+   email: $('loginEmail').value.trim(),
+   password: $('loginPassword').value
+  });
+  if(error) throw error;
   await loadAccount();
- }catch(err){showMessage('authMessage',err.message,'error')}
- finally{button.disabled=false;button.textContent='Sign in'}
+ } catch(err){ showMessage('authMessage', err.message, 'error'); }
+ finally{ button.disabled = false; button.textContent = 'Sign in'; }
 });
 
-$('profileForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!supabaseClient||!currentUser)return;
- const button=$('saveProfileButton');button.disabled=true;button.textContent='Saving…';
+$('profileForm').addEventListener('submit', async e => {
+ e.preventDefault();
+ if(!supabaseClient || !currentUser) return;
+ const button = $('saveProfileButton');
+ button.disabled = true; button.textContent = 'Saving…';
  try{
-  const profile={id:currentUser.id,display_name:$('profileName').value.trim(),city:$('profileCity').value.trim(),state:$('profileState').value};
-  const {error}=await supabaseClient.from('profiles').upsert(profile);
-  if(error)throw error;
-  currentProfile=profile;
-  showPanel('dashboard');$('welcome').textContent='Welcome, '+profile.display_name;
+  const avatarUrl = await uploadOrEncodeAvatar(currentUser.id);
+  const profile = {
+   id: currentUser.id,
+   display_name: $('profileName').value.trim(),
+   city: $('profileCity').value.trim(),
+   state: $('profileState').value,
+   avatar_url: avatarUrl
+  };
+  const { error } = await supabaseClient.from('profiles').upsert(profile);
+  if(error) throw error;
+  currentProfile = profile;
+  showPanel('dashboard');
+  updateDashboardHeader(profile);
   if(currentInviteToken){
-   const {error:inviteError}=await supabaseClient.rpc('accept_invitation',{p_token:currentInviteToken});
-   if(inviteError)showMessage('dashboardMessage','Profile saved, but invitation failed: '+inviteError.message,'error');
+   const { error: inviteError } = await supabaseClient.rpc('accept_invitation', { p_token: currentInviteToken });
+   if(inviteError) showMessage('dashboardMessage','Profile saved, but invitation failed: ' + inviteError.message,'error');
    else showMessage('dashboardMessage','Profile saved and invitation accepted!','success');
-   currentInviteToken=null;history.replaceState({},document.title,location.pathname);
+   currentInviteToken = null;
+   history.replaceState({}, document.title, location.pathname);
+  } else {
+   showMessage('dashboardMessage','Profile saved!','success');
   }
   await loadNetwork();
- }catch(err){showMessage('profileMessage',err.message,'error')}
- finally{button.disabled=false;button.textContent='Save my profile'}
+ } catch(err){ showMessage('profileMessage', err.message, 'error'); }
+ finally{ button.disabled = false; button.textContent = 'Save my profile'; }
 });
 
-$('createInvite').addEventListener('click',async()=>{
- const button=$('createInvite');button.disabled=true;button.textContent='Creating…';
+$('createInvite').addEventListener('click', async () => {
+ const button = $('createInvite');
+ button.disabled = true; button.textContent = 'Creating…';
  try{
-  const {data,error}=await supabaseClient.rpc('create_invitation');
-  if(error)throw error;
-  const link=location.origin+location.pathname+'?invite='+encodeURIComponent(data);
-  $('inviteLink').value=link;$('copyLink').disabled=false;
+  const { data, error } = await supabaseClient.rpc('create_invitation');
+  if(error) throw error;
+  const link = location.origin + location.pathname + '?invite=' + encodeURIComponent(data);
+  $('inviteLink').value = link;
+  $('copyLink').disabled = false;
   showMessage('dashboardMessage','Invitation link created. Share it only with the friend you want to connect.','success');
- }catch(err){showMessage('dashboardMessage',err.message,'error')}
- finally{button.disabled=false;button.textContent='Create invitation link'}
+ } catch(err){ showMessage('dashboardMessage', err.message, 'error'); }
+ finally{ button.disabled = false; button.textContent = 'Create invitation link'; }
 });
-$('copyLink').addEventListener('click',async()=>{
- try{await navigator.clipboard.writeText($('inviteLink').value);showMessage('dashboardMessage','Invitation link copied.','success')}
- catch(e){$('inviteLink').select();document.execCommand('copy');showMessage('dashboardMessage','Select and copy the invitation link.','success')}
+
+$('copyLink').addEventListener('click', async () => {
+ try{
+  await navigator.clipboard.writeText($('inviteLink').value);
+  showMessage('dashboardMessage','Invitation link copied.','success');
+ } catch(e){
+  $('inviteLink').select();
+  document.execCommand('copy');
+  showMessage('dashboardMessage','Select and copy the invitation link.','success');
+ }
 });
-$('refreshButton').addEventListener('click',async()=>{
- try{await loadNetwork();showMessage('dashboardMessage','Your network is up to date.','success')}
- catch(e){showMessage('dashboardMessage',e.message,'error')}
+
+$('refreshButton').addEventListener('click', async () => {
+ try{
+  await loadNetwork();
+  showMessage('dashboardMessage','Your network is up to date.','success');
+ } catch(e){ showMessage('dashboardMessage', e.message, 'error'); }
 });
-$('signOutButton').addEventListener('click',async()=>{
- const {error}=await supabaseClient.auth.signOut();
- if(error)showMessage('dashboardMessage',error.message,'error');
- else{currentUser=null;currentProfile=null;clearMap();showPanel('authPanel')}
+
+$('signOutButton').addEventListener('click', async () => {
+ const { error } = await supabaseClient.auth.signOut();
+ if(error) showMessage('dashboardMessage', error.message, 'error');
+ else{ currentUser = null; currentProfile = null; clearMap(); showPanel('authPanel'); }
 });
 
 start();
