@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Friends on Map — Map Your Friend India </title>
+<title>My Friends on Map — Map Your Friend India</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -62,6 +62,8 @@ header{
  font-size:18.5px;
  font-weight:800;
  letter-spacing:-.025em;
+ text-decoration:none;
+ color:#fff;
 }
 .brand-logo{
  width:34px;
@@ -684,10 +686,10 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 <body>
 <header>
  <div class="header-inner">
-  <div class="brand">
+  <a href="index.html" class="brand">
    <span class="brand-logo">🗺️</span>
-   <span> Map Your Friend </span>
-  </div>
+   <span>Map Your Friend</span>
+  </a>
   <div class="header-right">
    <span class="brand-badge">Private Friends Map</span>
    <button type="button" id="headerSignOut" class="header-signout">Sign out</button>
@@ -858,12 +860,12 @@ if(urlInviteToken){
 let currentInviteToken = urlInviteToken || localStorage.getItem(INVITE_STORAGE_KEY);
 
 function goToAuthPage(){
- window.location.href = 'index.html';
+ window.location.href = 'auth.html';
 }
 
-function getBaseSiteUrl(){
+function getInviteBaseUrl(){
  const dir = location.pathname.substring(0, location.pathname.lastIndexOf('/') + 1);
- return location.origin + dir + 'index.html';
+ return location.origin + dir + 'auth.html';
 }
 
 function clearPendingInvite(){
@@ -1356,7 +1358,7 @@ $('createInvite').addEventListener('click', async () => {
  try{
   const { data, error } = await supabaseClient.rpc('create_invitation');
   if(error) throw error;
-  const link = getBaseSiteUrl() + '?invite=' + encodeURIComponent(data);
+  const link = getInviteBaseUrl() + '?invite=' + encodeURIComponent(data);
   $('inviteLink').value = link;
   $('copyLink').disabled = false;
   $('shareWhatsApp').classList.remove('hidden');
@@ -1379,7 +1381,7 @@ $('copyLink').addEventListener('click', async () => {
 $('shareWhatsApp').addEventListener('click', () => {
  const link = $('inviteLink').value;
  if(!link) return;
- const msg = `Join my India Friends Network map so we can pin our cities and stay connected: ${link}`;
+ const msg = `Join my Map Your Friend circle so we can pin our cities and stay connected: ${link}`;
  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
 });
 
