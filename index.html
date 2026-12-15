@@ -174,8 +174,11 @@ async function loadNetwork(){
 }
 
 async function loadAccount(){
- const {data:{user},error:authError}=await supabaseClient.auth.getUser();
+ // getSession returns a normal null session when email confirmation is still pending.
+ // getUser can return "Auth session missing!" in that expected signed-out state.
+ const {data:{session},error:authError}=await supabaseClient.auth.getSession();
  if(authError)throw authError;
+ const user=session?.user ?? null;
  currentUser=user;
  if(!user){currentProfile=null;showPanel('authPanel');clearMap();$('mapCaption').textContent='Sign in to load your personal network map.';return;}
  const {data:profile,error}=await supabaseClient.from('profiles').select('id,name,city,state').eq('id',user.id).maybeSingle();
