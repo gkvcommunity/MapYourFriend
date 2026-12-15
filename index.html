@@ -138,7 +138,7 @@ function clearMap(){markers.clearLayers()}
 function addMarker(person,isMe=false){
  const point=states[person.state]; if(!point)return;
  const marker=L.marker(point).addTo(markers);
- marker.bindPopup('<b>'+escapeHtml(person.name)+(isMe?' (You)':'')+'</b><br>'+escapeHtml(person.city)+', '+escapeHtml(person.state));
+ marker.bindPopup('<b>'+escapeHtml(person.display_name)+(isMe?' (You)':'')+'</b><br>'+escapeHtml(person.city)+', '+escapeHtml(person.state));
 }
 function renderMembers(friends){
  clearMap();
@@ -151,9 +151,9 @@ function renderMembers(friends){
  if(!all.length){box.textContent='No connected members yet.';return;}
  all.forEach(person=>{
   const row=document.createElement('div');row.className='friend';
-  const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=initials(person.name);
+  const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=initials(person.display_name);
   const info=document.createElement('div');info.className='friend-info';
-  const strong=document.createElement('b');strong.textContent=person.name+(person.isMe?' (You)':'');
+  const strong=document.createElement('b');strong.textContent=person.display_name+(person.isMe?' (You)':'');
   const small=document.createElement('small');small.textContent=person.city+', '+person.state;
   info.append(strong,small);row.append(avatar,info);box.appendChild(row);
  });
@@ -166,7 +166,7 @@ async function loadNetwork(){
  const ids=(edges||[]).map(x=>x.friend_id);
  let friends=[];
  if(ids.length){
-  const {data,error}=await supabaseClient.from('profiles').select('id,name,city,state').in('id',ids);
+  const {data,error}=await supabaseClient.from('profiles').select('id,display_name,city,state').in('id',ids);
   if(error)throw error;
   friends=data||[];
  }
@@ -181,7 +181,7 @@ async function loadAccount(){
  const user=session?.user ?? null;
  currentUser=user;
  if(!user){currentProfile=null;showPanel('authPanel');clearMap();$('mapCaption').textContent='Sign in to load your personal network map.';return;}
- const {data:profile,error}=await supabaseClient.from('profiles').select('id,name,city,state').eq('id',user.id).maybeSingle();
+ const {data:profile,error}=await supabaseClient.from('profiles').select('id,display_name,city,state').eq('id',user.id).maybeSingle();
  if(error)throw error;
  currentProfile=profile;
  if(!profile){
@@ -191,7 +191,7 @@ async function loadAccount(){
   return;
  }
  showPanel('dashboard');
- $('welcome').textContent='Welcome, '+profile.name;
+ $('welcome').textContent='Welcome, '+profile.display_name;
  await loadNetwork();
  if(currentInviteToken){
   const {error:inviteError}=await supabaseClient.rpc('accept_invitation',{p_token:currentInviteToken});
@@ -247,11 +247,11 @@ $('profileForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!supabaseClient||!currentUser)return;
  const button=$('saveProfileButton');button.disabled=true;button.textContent='Saving…';
  try{
-  const profile={id:currentUser.id,name:$('profileName').value.trim(),city:$('profileCity').value.trim(),state:$('profileState').value};
+  const profile={id:currentUser.id,display_name:$('profileName').value.trim(),city:$('profileCity').value.trim(),state:$('profileState').value};
   const {error}=await supabaseClient.from('profiles').upsert(profile);
   if(error)throw error;
   currentProfile=profile;
-  showPanel('dashboard');$('welcome').textContent='Welcome, '+profile.name;
+  showPanel('dashboard');$('welcome').textContent='Welcome, '+profile.display_name;
   if(currentInviteToken){
    const {error:inviteError}=await supabaseClient.rpc('accept_invitation',{p_token:currentInviteToken});
    if(inviteError)showMessage('dashboardMessage','Profile saved, but invitation failed: '+inviteError.message,'error');
