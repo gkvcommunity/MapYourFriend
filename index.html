@@ -373,7 +373,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 }
 #inviteLink{font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 
-/* Custom Map Pin with Photo + Name Label */
+/* Compact Map Pin with Photo + Name Label */
 .custom-pin-wrap{
  background:transparent!important;
  border:0!important;
@@ -384,21 +384,26 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  align-items:center;
  transform:translate(-50%,-100%);
  pointer-events:auto;
+ transition:transform .15s ease;
+}
+.pin-container:hover{
+ transform:translate(-50%,-104%) scale(1.06);
+ z-index:999;
 }
 .pin-head{
- width:44px;
- height:44px;
+ width:30px;
+ height:30px;
  border-radius:50%;
  background:#2563eb;
- border:3px solid #ffffff;
- box-shadow:0 6px 16px rgba(0,0,0,.42);
+ border:2px solid #ffffff;
+ box-shadow:0 4px 10px rgba(0,0,0,.45);
  overflow:hidden;
  display:flex;
  align-items:center;
  justify-content:center;
  color:#fff;
  font-weight:700;
- font-size:16px;
+ font-size:12px;
  position:relative;
 }
 .pin-head.is-me{
@@ -406,8 +411,8 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  background:#0f172a;
 }
 .leaflet-container .pin-head img{
- width:38px!important;
- height:38px!important;
+ width:26px!important;
+ height:26px!important;
  max-width:none!important;
  max-height:none!important;
  object-fit:cover!important;
@@ -419,26 +424,26 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .pin-pointer{
  width:0;
  height:0;
- border-left:7px solid transparent;
- border-right:7px solid transparent;
- border-top:9px solid #ffffff;
+ border-left:5px solid transparent;
+ border-right:5px solid transparent;
+ border-top:6px solid #ffffff;
  margin-top:-1px;
- filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));
+ filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));
 }
 .pin-head.is-me + .pin-pointer{
  border-top-color:#facc15;
 }
 .pin-label{
- margin-top:3px;
+ margin-top:2px;
  background:rgba(15,23,42,.92);
  color:#ffffff;
- font:600 11.5px/1.2 'Plus Jakarta Sans',sans-serif;
- padding:4px 9px;
+ font:600 10.5px/1.15 'Plus Jakarta Sans',sans-serif;
+ padding:2.5px 7px;
  border-radius:999px;
  white-space:nowrap;
  border:1px solid rgba(255,255,255,.22);
- box-shadow:0 3px 10px rgba(0,0,0,.38);
- max-width:145px;
+ box-shadow:0 2px 7px rgba(0,0,0,.4);
+ max-width:115px;
  overflow:hidden;
  text-overflow:ellipsis;
 }
@@ -712,13 +717,30 @@ function processImageFile(file){
  });
 }
 
-function getJitteredCoords(person, sameStateIndex){
- const base = states[person.state];
+/* Spreads pins apart whenever any two pins are geographically close (same or neighboring states) */
+function findNonOverlappingPoint(base, placedPoints){
  if(!base) return null;
- if(sameStateIndex === 0) return base;
- const angle = sameStateIndex * 2.1;
- const radius = 0.28 + (sameStateIndex * 0.12);
- return [base[0] + Math.sin(angle) * radius, base[1] + Math.cos(angle) * radius];
+ const minLatGap = 1.9;
+ const minLngGap = 2.4;
+
+ const isTooClose = (pt) => placedPoints.some(p =>
+  Math.abs(p[0] - pt[0]) < minLatGap && Math.abs(p[1] - pt[1]) < minLngGap
+ );
+
+ if(!isTooClose(base)) return base;
+
+ for(let ring = 1; ring <= 6; ring++){
+  const steps = ring * 8;
+  for(let i = 0; i < steps; i++){
+   const angle = (i * 2 * Math.PI) / steps + 0.35;
+   const candidate = [
+    base[0] + Math.sin(angle) * (ring * 1.45),
+    base[1] + Math.cos(angle) * (ring * 1.65)
+   ];
+   if(!isTooClose(candidate)) return candidate;
+  }
+ }
+ return base;
 }
 
 function clearMap(){
@@ -726,8 +748,9 @@ function clearMap(){
  markerIndex.clear();
 }
 
-function addMarker(person, isMe = false, sameStateIndex = 0){
- const point = getJitteredCoords(person, sameStateIndex);
+function addMarker(person, isMe = false, placedPoints = []){
+ const base = states[person.state];
+ const point = findNonOverlappingPoint(base, placedPoints);
  if(!point) return null;
 
  const safeName = escapeHtml(person.display_name);
@@ -748,7 +771,7 @@ function addMarker(person, isMe = false, sameStateIndex = 0){
   html: pinHtml,
   iconSize: [0, 0],
   iconAnchor: [0, 0],
-  popupAnchor: [0, -56]
+  popupAnchor: [0, -40]
  });
 
  const marker = L.marker(point, { icon, zIndexOffset: isMe ? 500 : 100 }).addTo(markers);
@@ -772,21 +795,18 @@ function addMarker(person, isMe = false, sameStateIndex = 0){
 
 function renderMembers(friends){
  clearMap();
- const stateCounts = {};
  const points = [];
  const all = [...(currentProfile ? [{...currentProfile, isMe:true}] : []), ...friends];
 
  all.forEach(person => {
-  const count = stateCounts[person.state] || 0;
-  stateCounts[person.state] = count + 1;
-  const pt = addMarker(person, Boolean(person.isMe), count);
+  const pt = addMarker(person, Boolean(person.isMe), points);
   if(pt) points.push(pt);
  });
 
  if(points.length === 1){
   map.setView(points[0], 6);
  } else if(points.length > 1){
-  map.fitBounds(L.latLngBounds(points), { padding: [65, 65], maxZoom: 7 });
+  map.fitBounds(L.latLngBounds(points), { padding: [70, 70], maxZoom: 6.5 });
  }
 
  $('mapCaption').textContent = (friends.length + 1) + ' people shown: you and ' + friends.length + ' connected friend(s). Click any person to center on their pin.';
