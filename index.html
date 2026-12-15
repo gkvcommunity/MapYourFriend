@@ -227,30 +227,57 @@ p{
 }
 .step-line.done{background:var(--success)}
 
-/* Auth Hero Box */
-.auth-hero{
- background:linear-gradient(135deg,#eff6ff 0%,#f5f3ff 100%);
- border:1px solid #dbeafe;
- border-radius:16px;
- padding:16px;
+/* Separate Sign Up / Sign In Tabs */
+.auth-tabs{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:6px;
+ background:var(--surface-soft);
+ padding:5px;
+ border-radius:13px;
+ border:1px solid var(--border);
  margin-bottom:16px;
 }
-.auth-hero-tag{
- display:inline-flex;
- align-items:center;
- gap:5px;
- font-size:11px;
+.auth-tabs button{
+ margin:0;
+ padding:10px 12px;
+ border-radius:9px;
+ background:transparent;
+ color:var(--muted);
+ font-size:13.5px;
  font-weight:700;
- color:var(--primary);
- background:#fff;
- padding:3px 9px;
- border-radius:999px;
- border:1px solid #bfdbfe;
- margin-bottom:8px;
+ box-shadow:none;
+ transition:background .15s,color .15s,box-shadow .15s;
 }
-.auth-hero h2{
- font-size:20px;
- margin-bottom:4px;
+.auth-tabs button:hover:not(:disabled){
+ filter:none;
+ color:var(--text);
+ box-shadow:none;
+}
+.auth-tabs button.active{
+ background:#ffffff;
+ color:var(--primary);
+ box-shadow:0 2px 8px rgba(15,23,42,.08);
+ border:1px solid rgba(226,232,240,.8);
+}
+
+/* Auth Section Cards */
+.auth-box{
+ background:var(--surface-soft);
+ border:1px solid var(--border);
+ border-radius:16px;
+ padding:18px;
+}
+.auth-box-header{
+ margin-bottom:12px;
+}
+.auth-box-header h2{
+ font-size:18.5px;
+ margin-bottom:3px;
+}
+.auth-box-header p{
+ margin-bottom:0;
+ font-size:13px;
 }
 .trust-pills{
  display:flex;
@@ -259,14 +286,33 @@ p{
  margin-top:10px;
 }
 .trust-pill{
- font-size:11.5px;
+ font-size:11px;
  font-weight:600;
  color:#334155;
- background:rgba(255,255,255,.85);
+ background:#ffffff;
  border:1px solid #e2e8f0;
- padding:4px 9px;
- border-radius:8px;
+ padding:3.5px 8px;
+ border-radius:7px;
 }
+.switch-prompt{
+ text-align:center;
+ font-size:12.5px;
+ color:var(--muted);
+ margin-top:14px;
+}
+.link-btn{
+ background:none;
+ border:0;
+ padding:0;
+ margin:0;
+ color:var(--primary);
+ font-weight:700;
+ font-size:12.5px;
+ text-decoration:underline;
+ cursor:pointer;
+ box-shadow:none;
+}
+.link-btn:hover{filter:none;box-shadow:none;color:var(--primary-hover)}
 
 /* Inputs & Labels */
 label{
@@ -276,7 +322,7 @@ label{
  font-weight:700;
  font-size:12.5px;
  color:#334155;
- margin:14px 0 6px;
+ margin:13px 0 6px;
 }
 .label-hint{
  font-weight:500;
@@ -328,7 +374,7 @@ button{
  font-size:13.5px;
  font-weight:700;
  cursor:pointer;
- margin-top:13px;
+ margin-top:14px;
  transition:transform .08s,box-shadow .15s,filter .15s;
  box-shadow:0 4px 12px rgba(37,99,235,.22);
 }
@@ -800,7 +846,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
    <span id="mapPillText">Ready to pin your circle</span>
   </div>
  </div>
- <p id="mapCaption">Enter your email on the right to open or create your personal network map.</p>
+ <p id="mapCaption">Create an account or sign in on the right to load your personal network map.</p>
 </section>
 
 <section class="card">
@@ -808,7 +854,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  <div id="onboardingStepper" class="stepper">
   <div id="step1Badge" class="step-item active">
    <span class="step-num">1</span>
-   <span>Quick Email</span>
+   <span>Account</span>
   </div>
   <div id="stepLine" class="step-line"></div>
   <div id="step2Badge" class="step-item">
@@ -820,31 +866,74 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  <div id="authPanel">
   <div id="inviteNotice" class="invite-banner hidden">
    <span style="font-size:18px">🎟️</span>
-   <div>You opened a friend's invitation link! Enter your email below and pin your district/city to connect maps.</div>
+   <div>You opened a friend's invitation link! Create your account below (or sign in if you already have one) to connect maps.</div>
   </div>
 
-  <div class="auth-hero">
-   <span class="auth-hero-tag">✨ 15-Second Setup</span>
-   <h2>Join or open your map</h2>
-   <p style="margin-bottom:0">Enter your email address to create a new map or jump back into your existing circle.</p>
-   <div class="trust-pills">
-    <span class="trust-pill">⚡ No Password or OTP</span>
-    <span class="trust-pill">📍 District-Level Only</span>
-    <span class="trust-pill">🔒 Invite-Only Circle</span>
+  <!-- Separate Sign Up / Sign In Switcher -->
+  <div class="auth-tabs" role="tablist">
+   <button type="button" id="tabSignup" class="active" role="tab" aria-selected="true">Create Account</button>
+   <button type="button" id="tabLogin" role="tab" aria-selected="false">Sign In</button>
+  </div>
+
+  <!-- SIGN UP SECTION -->
+  <div id="signupSection" class="auth-box">
+   <div class="auth-box-header">
+    <h2>Create your map account</h2>
+    <p>New here? Set up your private India map in 15 seconds.</p>
+    <div class="trust-pills">
+     <span class="trust-pill">⚡ No Password or OTP</span>
+     <span class="trust-pill">📍 District-Level Only</span>
+    </div>
+   </div>
+   <form id="signupForm" autocomplete="off">
+    <label>
+     <span>Your name</span>
+     <span class="label-hint">Shown on your pin</span>
+    </label>
+    <div class="input-wrap has-icon">
+     <span class="input-icon">👤</span>
+     <input id="signupNameInput" type="text" required maxlength="50" autocomplete="off" placeholder="e.g. Anurag Kumar">
+    </div>
+
+    <label>
+     <span>Email address</span>
+     <span class="label-hint">Your unique map key</span>
+    </label>
+    <div class="input-wrap has-icon">
+     <span class="input-icon">✉️</span>
+     <input id="signupEmailInput" type="email" required autocomplete="off" placeholder="you@example.com">
+    </div>
+
+    <button type="submit" id="signupButton" style="width:100%">Create Account & Continue →</button>
+   </form>
+   <div class="switch-prompt">
+    Already created a map? <button type="button" id="goToLoginBtn" class="link-btn">Sign in here</button>
    </div>
   </div>
 
-  <form id="emailOnlyForm" autocomplete="off">
-   <label>
-    <span>Email address</span>
-    <span class="label-hint">Used as your map key</span>
-   </label>
-   <div class="input-wrap has-icon">
-    <span class="input-icon">✉️</span>
-    <input id="userEmailInput" type="email" required autocomplete="off" placeholder="you@example.com">
+  <!-- SIGN IN SECTION -->
+  <div id="loginSection" class="auth-box hidden">
+   <div class="auth-box-header">
+    <h2>Welcome back</h2>
+    <p>Enter the email you registered with to open your map.</p>
    </div>
-   <button type="submit" id="continueButton" style="width:100%">Create / Open My Map →</button>
-  </form>
+   <form id="loginForm" autocomplete="off">
+    <label>
+     <span>Registered email</span>
+     <span class="label-hint">No password needed</span>
+    </label>
+    <div class="input-wrap has-icon">
+     <span class="input-icon">✉️</span>
+     <input id="loginEmailInput" type="email" required autocomplete="off" placeholder="you@example.com">
+    </div>
+
+    <button type="submit" id="loginButton" style="width:100%">Open My Map →</button>
+   </form>
+   <div class="switch-prompt">
+    Don't have an account yet? <button type="button" id="goToSignupBtn" class="link-btn">Create one now</button>
+   </div>
+  </div>
+
   <div id="authMessage" class="status hidden" role="status"></div>
  </div>
 
@@ -977,6 +1066,7 @@ let currentUser = null;
 let currentProfile = null;
 let pendingAvatarDataUrl = null;
 let pendingAvatarBlob = null;
+let pendingSignupName = '';
 let cachedPreviewGeo = null;
 let geoDebounceTimer = null;
 
@@ -1019,6 +1109,31 @@ function showMessage(id, message, type = ''){
  el.className = 'status' + (type ? ' ' + type : '');
 }
 function hideMessage(id){ $(id).classList.add('hidden'); }
+
+/* Switch between separate Sign Up and Sign In views */
+function switchAuthTab(mode){
+ const isSignup = mode === 'signup';
+ $('signupSection').classList.toggle('hidden', !isSignup);
+ $('loginSection').classList.toggle('hidden', isSignup);
+ $('tabSignup').classList.toggle('active', isSignup);
+ $('tabLogin').classList.toggle('active', !isSignup);
+ $('tabSignup').setAttribute('aria-selected', String(isSignup));
+ $('tabLogin').setAttribute('aria-selected', String(!isSignup));
+ hideMessage('authMessage');
+}
+
+$('tabSignup').addEventListener('click', () => switchAuthTab('signup'));
+$('tabLogin').addEventListener('click', () => switchAuthTab('login'));
+$('goToLoginBtn').addEventListener('click', () => {
+ const typedEmail = $('signupEmailInput').value.trim();
+ if(typedEmail) $('loginEmailInput').value = typedEmail;
+ switchAuthTab('login');
+});
+$('goToSignupBtn').addEventListener('click', () => {
+ const typedEmail = $('loginEmailInput').value.trim();
+ if(typedEmail) $('signupEmailInput').value = typedEmail;
+ switchAuthTab('signup');
+});
 
 function updateStepper(panelId){
  const stepper = $('onboardingStepper');
@@ -1327,8 +1442,9 @@ function openProfileForm(existingProfile = null){
   renderAvatarContent($('avatarPreview'), existingProfile);
  } else {
   $('profileFormTitle').textContent = 'Pin yourself on the map';
+  const metaName = currentUser?.user_metadata?.full_name || pendingSignupName || '';
   const emailPrefix = (currentUser?.email || '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  $('profileName').value = emailPrefix;
+  $('profileName').value = metaName || emailPrefix;
   $('profileCity').value = '';
   $('profileState').value = '';
   $('cancelEditButton').classList.add('hidden');
@@ -1393,7 +1509,7 @@ async function loadAccount(){
   showPanel('authPanel');
   clearMap();
   $('mapPillText').textContent = 'Ready to pin your circle';
-  $('mapCaption').textContent = 'Enter your email on the right to open or create your personal network map.';
+  $('mapCaption').textContent = 'Create an account or sign in on the right to load your personal network map.';
   return;
  }
 
@@ -1451,36 +1567,32 @@ async function start(){
  catch(e){ showPanel('authPanel'); showMessage('authMessage', e.message, 'error'); }
 }
 
-$('emailOnlyForm').addEventListener('submit', async e => {
+/* Separate Sign Up Handler */
+$('signupForm').addEventListener('submit', async e => {
  e.preventDefault();
  if(!supabaseClient) return;
- const button = $('continueButton');
+ const button = $('signupButton');
  button.disabled = true;
- button.textContent = 'Opening map…';
+ button.textContent = 'Creating account…';
  hideMessage('authMessage');
 
  try{
-  const email = $('userEmailInput').value.trim().toLowerCase();
+  const name = $('signupNameInput').value.trim();
+  const email = $('signupEmailInput').value.trim().toLowerCase();
   const secret = await deriveInternalSecret(email);
-
-  const { data: signInData, error: signInError } = await supabaseClient.auth.signInWithPassword({
-   email,
-   password: secret
-  });
-
-  if(!signInError && signInData?.session){
-   await loadAccount();
-   return;
-  }
+  pendingSignupName = name;
 
   const { data: signUpData, error: signUpError } = await supabaseClient.auth.signUp({
    email,
-   password: secret
+   password: secret,
+   options: { data: { full_name: name } }
   });
 
   if(signUpError){
    if(signUpError.message.toLowerCase().includes('already registered')){
-    throw new Error('This email exists in Supabase Auth (either unconfirmed or registered with an old password). Delete the user in Supabase → Authentication → Users and try again.');
+    $('loginEmailInput').value = email;
+    switchAuthTab('login');
+    throw new Error('This email already has an account. Tap "Open My Map →" below to sign in.');
    }
    throw signUpError;
   }
@@ -1488,13 +1600,44 @@ $('emailOnlyForm').addEventListener('submit', async e => {
   if(signUpData?.session){
    await loadAccount();
   } else {
-   throw new Error('Email confirmation is still ON in Supabase. Go to Supabase → Authentication → Providers → Email, turn OFF "Confirm email", click Save, and delete this unconfirmed user in Authentication → Users.');
+   throw new Error('Email confirmation is ON in Supabase. Turn OFF "Confirm email" in Supabase → Authentication → Providers → Email and delete this unconfirmed user in Authentication → Users.');
   }
  } catch(err){
   showMessage('authMessage', err.message, 'error');
  } finally{
   button.disabled = false;
-  button.textContent = 'Create / Open My Map →';
+  button.textContent = 'Create Account & Continue →';
+ }
+});
+
+/* Separate Sign In Handler */
+$('loginForm').addEventListener('submit', async e => {
+ e.preventDefault();
+ if(!supabaseClient) return;
+ const button = $('loginButton');
+ button.disabled = true;
+ button.textContent = 'Signing in…';
+ hideMessage('authMessage');
+
+ try{
+  const email = $('loginEmailInput').value.trim().toLowerCase();
+  const secret = await deriveInternalSecret(email);
+
+  const { data: signInData, error: signInError } = await supabaseClient.auth.signInWithPassword({
+   email,
+   password: secret
+  });
+
+  if(signInError || !signInData?.session){
+   throw new Error('No account found for this email (or it needs to be recreated). Switch to "Create Account" to register.');
+  }
+
+  await loadAccount();
+ } catch(err){
+  showMessage('authMessage', err.message, 'error');
+ } finally{
+  button.disabled = false;
+  button.textContent = 'Open My Map →';
  }
 });
 
@@ -1531,7 +1674,7 @@ $('profileForm').addEventListener('submit', async e => {
   if(userErr || !user){
    await supabaseClient.auth.signOut();
    showPanel('authPanel');
-   throw new Error('Session expired or unconfirmed. Please enter your email again.');
+   throw new Error('Session expired or unconfirmed. Please sign in again.');
   }
   currentUser = user;
 
