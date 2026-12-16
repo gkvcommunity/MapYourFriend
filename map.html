@@ -155,6 +155,53 @@ p{
  position:relative;
  z-index:1;
 }
+
+/* Polished Territory Inspection Bar (avoids Leaflet zoom controls & fits mobile cleanly) */
+.territory-banner{
+ position:absolute;
+ top:12px;
+ left:52px;
+ right:12px;
+ z-index:600;
+ background:rgba(15,23,42,.92);
+ backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);
+ color:#fff;
+ padding:8px 12px 8px 14px;
+ border-radius:14px;
+ border:1px solid rgba(255,255,255,.14);
+ font-size:12.5px;
+ font-weight:700;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+ box-shadow:0 10px 25px rgba(15,23,42,.28);
+}
+.territory-banner-text{
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ min-width:0;
+}
+.exit-territory-btn{
+ margin:0;
+ padding:6px 12px;
+ font-size:11.5px;
+ font-weight:700;
+ border-radius:9px;
+ background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);
+ color:#fff;
+ border:0;
+ box-shadow:0 2px 8px rgba(220,38,38,.35);
+ flex-shrink:0;
+ white-space:nowrap;
+}
+.exit-territory-btn:hover{
+ filter:brightness(1.08);
+ box-shadow:0 4px 12px rgba(220,38,38,.45);
+}
+
 .map-floating-pill{
  position:absolute;
  bottom:14px;
@@ -654,9 +701,9 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 }
 .popup-card{
  display:flex;
- align-items:center;
+ align-items:flex-start;
  gap:10px;
- min-width:170px;
+ min-width:185px;
 }
 .popup-avatar{
  width:38px;
@@ -670,6 +717,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  justify-content:center;
  font-weight:700;
  flex-shrink:0;
+ margin-top:2px;
 }
 .leaflet-container .popup-avatar img{
  width:38px!important;
@@ -679,6 +727,26 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  object-fit:cover!important;
  border-radius:50%!important;
  display:block!important;
+}
+.popup-inspect-btn{
+ margin:7px 0 0;
+ padding:6px 10px;
+ font-size:11.5px;
+ font-weight:700;
+ border-radius:8px;
+ background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%);
+ color:#fff;
+ border:0;
+ cursor:pointer;
+ width:100%;
+ box-shadow:0 2px 6px rgba(37,99,235,.25);
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:5px;
+}
+.popup-inspect-btn:hover{
+ filter:brightness(1.06);
 }
 
 .site-credit{
@@ -697,6 +765,18 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  .brand{font-size:17px}
  .two-col{grid-template-columns:1fr}
  section.card{padding:18px;border-radius:18px}
+ .territory-banner{
+  top:10px;
+  left:48px;
+  right:10px;
+  padding:7px 10px;
+  font-size:11.5px;
+  gap:8px;
+ }
+ .exit-territory-btn{
+  padding:5px 9px;
+  font-size:11px;
+ }
 }
 </style>
 </head>
@@ -725,9 +805,9 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  </div>
  <div class="map-shell">
   <div id="map"></div>
-  <div id="territoryBanner" class="hidden" style="position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:600;background:rgba(15,23,42,.94);color:#fff;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:10px;box-shadow:0 8px 20px rgba(15,23,42,.3);white-space:nowrap;">
-   <span id="territoryBannerText">Viewing Territory</span>
-   <button type="button" id="exitTerritoryBtn" style="margin:0;padding:4px 10px;font-size:11px;border-radius:999px;background:#ef4444;color:#fff;box-shadow:none;">Back to My Map</button>
+  <div id="territoryBanner" class="territory-banner hidden">
+   <span id="territoryBannerText" class="territory-banner-text">Viewing Territory</span>
+   <button type="button" id="exitTerritoryBtn" class="exit-territory-btn">← Back to My Map</button>
   </div>
   <div class="map-floating-pill">
    <span class="pulse-dot"></span>
@@ -1093,12 +1173,17 @@ function addMarker(person, isMe = false, placedPoints = []){
   ? `<img src="${escapeHtml(person.avatar_url)}" alt="${safeName}">`
   : escapeHtml(initials(person.display_name));
 
+ const inspectBtnHtml = (!isMe && person.id)
+  ? `<button type="button" class="popup-inspect-btn" onclick="inspectFriendById('${escapeHtml(person.id)}')">🗺️ View friend's map</button>`
+  : '';
+
  marker.bindPopup(`
   <div class="popup-card">
    <div class="popup-avatar">${popupAvatar}</div>
-   <div>
+   <div style="flex:1;min-width:0">
     <b>${safeName}${isMe ? ' (You)' : ''}</b><br>
     <span style="color:#64748b;font-size:12.5px">${escapeHtml(person.city)}, ${escapeHtml(person.state)}</span>
+    ${inspectBtnHtml}
    </div>
   </div>
  `);
@@ -1128,7 +1213,7 @@ function renderMembers(friends){
  }
 
  $('mapPillText').textContent = `You + ${friends.length} friend${friends.length === 1 ? '' : 's'} pinned`;
- $('mapCaption').textContent = (friends.length + 1) + ' people shown: you and ' + friends.length + ' connected friend(s). Click any person to center on their pin.';
+ $('mapCaption').textContent = (friends.length + 1) + ' people shown: you and ' + friends.length + ' connected friend(s). Tap any pin to inspect their map.';
  $('memberCount').textContent = (friends.length + 1);
 
  const box = $('members');
@@ -1198,6 +1283,14 @@ function renderMembers(friends){
  });
 }
 
+window.inspectFriendById = function(friendId){
+ const friend = cachedMyFriends.find(f => f.id === friendId);
+ if(friend){
+  map.closePopup();
+  inspectFriendTerritory(friend);
+ }
+};
+
 async function inspectFriendTerritory(friend){
  $('mapPillText').textContent = `Loading ${friend.display_name}'s territory…`;
  const { data, error } = await supabaseClient.rpc('get_user_territory', {
@@ -1242,7 +1335,7 @@ async function inspectFriendTerritory(friend){
   map.fitBounds(L.latLngBounds(bounds), { padding: [70, 70], maxZoom: 7 });
  }
 
- $('territoryBannerText').textContent = `🚩 ${friend.display_name}'s Territory • ${uniqueStates.size} State${uniqueStates.size === 1 ? '' : 's'}`;
+ $('territoryBannerText').textContent = `🚩 ${friend.display_name}'s Map (${uniqueStates.size} State${uniqueStates.size === 1 ? '' : 's'})`;
  $('territoryBanner').classList.remove('hidden');
  $('mapPillText').textContent = `Viewing ${friend.display_name}'s reach (${data.length} zone${data.length === 1 ? '' : 's'})`;
 }
