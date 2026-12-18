@@ -1548,8 +1548,8 @@ function triggerLiveGeoCheck(){
 
 function findNonOverlappingPoint(base, placedPoints){
  if(!base) return null;
- const minLatGap = 0.45;
- const minLngGap = 0.55;
+ const minLatGap = 0.045;
+ const minLngGap = 0.055;
 
  const isTooClose = (pt) => placedPoints.some(p =>
   Math.abs(p[0] - pt[0]) < minLatGap && Math.abs(p[1] - pt[1]) < minLngGap
