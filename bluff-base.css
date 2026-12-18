@@ -71,12 +71,11 @@
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
-
 html, body {
   margin: 0;
   padding: 0;
   width: 100%;
-  min-height: 100%;
+  min-height: 100dvh;
   overflow-x: clip;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -104,7 +103,6 @@ body.in-game {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  overscroll-behavior-y: none;
 }
 
 .hidden {
