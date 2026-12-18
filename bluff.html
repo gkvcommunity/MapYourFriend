@@ -1,562 +1,926 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bluff — Map My Friend</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --felt: #14532d;
-      --felt-dark: #0b331b;
-      --panel: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #f59e0b;
-      --danger: #ef4444;
-      --success: #22c55e;
-      --card-bg: #ffffff;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
-    }
-    .hidden { display: none !important; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Bluff — Map Your Friend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#0b1120;
+ --surface:#111827;
+ --surface-light:#1f2937;
+ --border:rgba(255,255,255,.1);
+ --text:#f8fafc;
+ --muted:#94a3b8;
+ --primary:#f59e0b;
+ --primary-hover:#d97706;
+ --blue:#3b82f6;
+ --danger:#ef4444;
+ --success:#10b981;
+ --felt:#0f3d2e;
+ --felt-light:#14533e;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font:14.5px/1.5 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+ background:radial-gradient(circle at top,#1e293b 0%,var(--bg) 60%);
+ color:var(--text);
+ min-height:100vh;
+ display:flex;
+ flex-direction:column;
+}
 
-    header {
-      background: var(--panel);
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #334155;
-      gap: 8px;
-    }
-    header h1 { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-    .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-weight: 600;
-      font-size: 0.92rem;
-      cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
-      color: #fff;
-      background: #334155;
-    }
-    .btn:active { transform: scale(0.96); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #111827; }
-    .btn-success { background: var(--success); color: #052e16; }
-    .btn-danger { background: var(--danger); }
-    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; }
+header{
+ background:rgba(11,17,32,.92);
+ backdrop-filter:blur(12px);
+ border-bottom:1px solid var(--border);
+ padding:12px 20px;
+ position:sticky;
+ top:0;
+ z-index:100;
+}
+.header-inner{
+ max-width:1100px;
+ margin:0 auto;
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+}
+.brand{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ font-weight:800;
+ font-size:17px;
+ color:#fff;
+ text-decoration:none;
+}
+.header-right{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+}
+.nav-pill{
+ padding:7px 13px;
+ border-radius:10px;
+ font-size:12.5px;
+ font-weight:700;
+ text-decoration:none;
+ cursor:pointer;
+ border:1px solid var(--border);
+ background:rgba(255,255,255,.08);
+ color:#fff;
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+}
+.nav-pill:hover{background:rgba(255,255,255,.16)}
+.nav-pill.danger:hover{background:rgba(239,68,68,.25);border-color:rgba(248,113,113,.45);color:#fecaca}
 
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      width: 100%;
-      max-width: 720px;
-      margin: 0 auto;
-    }
+main{
+ max-width:1050px;
+ width:100%;
+ margin:22px auto;
+ padding:0 16px 32px;
+ flex:1;
+}
+.card{
+ background:var(--surface);
+ border:1px solid var(--border);
+ border-radius:20px;
+ padding:22px;
+ box-shadow:0 18px 40px -15px rgba(0,0,0,.5);
+}
+.hidden{display:none!important}
 
-    .card-box {
-      background: var(--panel);
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 20px;
-      width: 100%;
-      max-width: 420px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-    }
-    .card-box h2 { font-size: 1.25rem; text-align: center; }
-    .card-box p { font-size: 0.88rem; color: var(--muted); text-align: center; line-height: 1.4; }
-    input[type="text"] {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: var(--text);
-      font-size: 1rem;
-      text-align: center;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
-    .room-code-display {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: 6px;
-      text-align: center;
-      color: var(--accent);
-      background: #0f172a;
-      padding: 10px;
-      border-radius: 12px;
-      border: 1px dashed var(--accent);
-    }
-    .player-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-    .player-list li {
-      background: #0f172a;
-      padding: 9px 12px;
-      border-radius: 10px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.92rem;
-    }
-    .divider { text-align: center; color: var(--muted); font-size: 0.8rem; }
+h2{margin:0 0 6px;font-size:21px;font-weight:800}
+p.sub{margin:0 0 18px;color:var(--muted);font-size:13.5px}
 
-    #gameScreen {
-      justify-content: space-between;
-      padding: 10px;
-      max-width: 100%;
-      width: 100%;
-      height: calc(100dvh - 54px - 32px);
-    }
-    .opponents {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-    }
-    .opp-pill {
-      background: var(--panel);
-      border: 2px solid #334155;
-      border-radius: 12px;
-      padding: 6px 12px;
-      font-size: 0.82rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .opp-pill.active-turn {
-      border-color: var(--accent);
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
-    }
-    .badge {
-      background: #0f172a;
-      color: var(--accent);
-      padding: 2px 7px;
-      border-radius: 99px;
-      font-weight: 700;
-      font-size: 0.78rem;
-    }
+.status-banner{
+ padding:10px 14px;
+ border-radius:12px;
+ font-size:13px;
+ font-weight:600;
+ margin-bottom:14px;
+ background:rgba(59,130,246,.15);
+ border:1px solid rgba(59,130,246,.35);
+ color:#93c5fd;
+}
+.status-banner.error{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.35);color:#fca5a5}
+.status-banner.success{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.35);color:#6ee7b7}
 
-    .table-area {
-      flex: 1;
-      width: 100%;
-      max-width: 680px;
-      margin: 8px auto;
-      background: radial-gradient(circle, var(--felt), var(--felt-dark));
-      border: 4px solid #3f2a1d;
-      border-radius: 26px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 14px;
-      text-align: center;
-      position: relative;
-      box-shadow: inset 0 0 40px rgba(0,0,0,0.45);
-    }
-    .turn-banner {
-      font-size: 0.9rem;
-      font-weight: 700;
-      background: rgba(0,0,0,0.35);
-      padding: 5px 14px;
-      border-radius: 99px;
-    }
-    .pile-visual {
-      width: 72px;
-      height: 100px;
-      border-radius: 10px;
-      background: repeating-linear-gradient(45deg, #1d4ed8, #1d4ed8 6px, #1e40af 6px, #1e40af 12px);
-      border: 2px solid #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 1.3rem;
-      box-shadow: 0 6px 14px rgba(0,0,0,0.45);
-    }
-    .last-claim { font-size: 0.92rem; color: #fef08a; min-height: 22px; }
-    .reveal-box {
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid var(--accent);
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 0.86rem;
-      max-width: 92%;
-    }
+.lobby-grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:18px;
+}
+.lobby-box{
+ background:var(--surface-light);
+ border:1px solid var(--border);
+ border-radius:16px;
+ padding:18px;
+}
+.lobby-box h3{margin:0 0 6px;font-size:16px}
+.lobby-box p{margin:0 0 14px;font-size:13px;color:var(--muted)}
 
-    .controls-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 6px;
-      width: 100%;
-    }
-    select {
-      padding: 9px 10px;
-      border-radius: 10px;
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid #475569;
-      font-weight: 700;
-      font-size: 0.9rem;
-    }
-    .hand-scroll {
-      width: 100%;
-      overflow-x: auto;
-      display: flex;
-      justify-content: flex-start;
-      gap: 6px;
-      padding: 14px 8px 6px;
-      min-height: 112px;
-    }
-    @media (min-width: 640px) {
-      .hand-scroll { justify-content: center; }
-    }
-    .playing-card {
-      flex: 0 0 56px;
-      height: 82px;
-      background: var(--card-bg);
-      color: #0f172a;
-      border-radius: 9px;
-      border: 2px solid #cbd5e1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 1.05rem;
-      cursor: pointer;
-      user-select: none;
-      transition: transform 0.15s, border-color 0.15s;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
-    }
-    .playing-card.red { color: #dc2626; }
-    .playing-card.selected {
-      transform: translateY(-14px);
-      border-color: var(--accent);
-      box-shadow: 0 8px 16px rgba(245, 158, 11, 0.55);
-    }
-    .playing-card .suit { font-size: 1.15rem; line-height: 1; }
+input,select{
+ width:100%;
+ padding:11px 13px;
+ border-radius:10px;
+ border:1px solid var(--border);
+ background:#0f172a;
+ color:#fff;
+ font:inherit;
+ font-size:14px;
+ margin-bottom:10px;
+}
+input:focus,select:focus{outline:none;border-color:var(--primary)}
 
-    footer {
-      text-align: center;
-      padding: 6px;
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-  </style>
+button.btn{
+ width:100%;
+ padding:11px 16px;
+ border-radius:11px;
+ border:0;
+ font:inherit;
+ font-size:13.5px;
+ font-weight:700;
+ cursor:pointer;
+ transition:filter .15s,transform .08s;
+}
+button.btn:active{transform:translateY(1px)}
+button.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a}
+.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+.btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--border)}
+
+/* Room Waiting Area */
+.room-header{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ margin-bottom:16px;
+ padding-bottom:14px;
+ border-bottom:1px solid var(--border);
+}
+.room-code-badge{
+ display:inline-flex;
+ align-items:center;
+ gap:8px;
+ background:rgba(245,158,11,.15);
+ border:1px solid rgba(245,158,11,.4);
+ color:#fcd34d;
+ padding:7px 14px;
+ border-radius:12px;
+ font-weight:800;
+ font-size:18px;
+ letter-spacing:2px;
+}
+.player-list{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
+ gap:10px;
+ margin:14px 0 18px;
+}
+.player-chip{
+ background:var(--surface-light);
+ border:1px solid var(--border);
+ border-radius:12px;
+ padding:10px 12px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ font-weight:700;
+ font-size:13.5px;
+}
+.host-tag{
+ font-size:10px;
+ text-transform:uppercase;
+ background:rgba(245,158,11,.2);
+ color:#fcd34d;
+ padding:2px 6px;
+ border-radius:6px;
+}
+
+/* Felt Game Table */
+.table-felt{
+ background:radial-gradient(circle at center,var(--felt-light) 0%,var(--felt) 100%);
+ border:4px solid #3f2e1d;
+ border-radius:24px;
+ padding:18px;
+ box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 18px 40px rgba(0,0,0,.4);
+ margin-bottom:16px;
+}
+.opponents-bar{
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:10px;
+ margin-bottom:16px;
+}
+.opp-pill{
+ background:rgba(0,0,0,.35);
+ border:1px solid rgba(255,255,255,.15);
+ border-radius:12px;
+ padding:8px 13px;
+ font-size:12.5px;
+ font-weight:700;
+ display:flex;
+ align-items:center;
+ gap:8px;
+}
+.opp-pill.active-turn{
+ border-color:#fbbf24;
+ box-shadow:0 0 14px rgba(251,191,36,.45);
+ background:rgba(245,158,11,.18);
+}
+
+.center-pile{
+ text-align:center;
+ padding:16px;
+ background:rgba(0,0,0,.22);
+ border-radius:16px;
+ border:1px dashed rgba(255,255,255,.22);
+ margin-bottom:16px;
+}
+.pile-stack{
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ gap:6px;
+ min-height:78px;
+ margin:10px 0;
+}
+.card-back{
+ width:48px;
+ height:70px;
+ border-radius:8px;
+ background:repeating-linear-gradient(45deg,#1d4ed8,#1d4ed8 5px,#1e3a8a 5px,#1e3a8a 10px);
+ border:2px solid #e2e8f0;
+ box-shadow:0 4px 10px rgba(0,0,0,.45);
+}
+.pile-meta{
+ font-size:13.5px;
+ font-weight:700;
+ color:#fde68a;
+}
+
+/* Playing Cards in Hand */
+.hand-area{
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:8px;
+ min-height:92px;
+ padding:10px 4px;
+}
+.play-card{
+ width:58px;
+ height:84px;
+ border-radius:9px;
+ background:#fff;
+ color:#0f172a;
+ border:2px solid #cbd5e1;
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+ padding:5px 6px;
+ font-weight:800;
+ font-size:14px;
+ cursor:pointer;
+ user-select:none;
+ transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;
+ box-shadow:0 4px 10px rgba(0,0,0,.35);
+}
+.play-card.red{color:#dc2626}
+.play-card:hover{transform:translateY(-6px)}
+.play-card.selected{
+ transform:translateY(-14px);
+ border-color:#f59e0b;
+ box-shadow:0 0 0 3px rgba(245,158,11,.5),0 10px 18px rgba(0,0,0,.45);
+}
+.play-card .suit-mid{
+ font-size:22px;
+ text-align:center;
+ line-height:1;
+}
+
+.controls-bar{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:10px;
+ background:var(--surface-light);
+ padding:14px;
+ border-radius:14px;
+ border:1px solid var(--border);
+}
+.controls-bar select{
+ width:auto;
+ min-width:120px;
+ margin:0;
+}
+.controls-bar button.btn{
+ width:auto;
+ flex:1;
+ min-width:110px;
+}
+
+.log-box{
+ margin-top:12px;
+ font-size:12.5px;
+ color:#cbd5e1;
+ background:rgba(0,0,0,.28);
+ border-radius:10px;
+ padding:10px 12px;
+}
+
+footer{
+ text-align:center;
+ padding:16px;
+ color:var(--muted);
+ font-size:12.5px;
+}
+footer b{color:#fff}
+
+@media(max-width:720px){
+ .lobby-grid{grid-template-columns:1fr}
+ .play-card{width:50px;height:74px;font-size:12.5px}
+ .play-card .suit-mid{font-size:18px}
+}
+</style>
 </head>
 <body>
-
 <header>
-  <h1>🃏 Bluff</h1>
-  <div style="display:flex; gap:6px;">
-    <button id="leaveRoomBtn" class="btn btn-danger btn-sm hidden" onclick="leaveRoom()">Leave</button>
-    <a href="map.html" class="btn btn-sm" style="text-decoration:none; display:inline-flex; align-items:center;">← Map</a>
+ <div class="header-inner">
+  <a href="map.html" class="brand">🃏 Play Bluff</a>
+  <div class="header-right">
+   <span id="userLabel" style="font-size:12.5px;color:#94a3b8;font-weight:600"></span>
+   <a href="map.html" class="nav-pill">🗺️ Back to Map</a>
+   <button type="button" id="signOutBtn" class="nav-pill danger">Sign out</button>
   </div>
+ </div>
 </header>
 
 <main>
-  <!-- AUTH REQUIRED -->
-  <div id="authNotice" class="card-box hidden">
-    <h2>Sign In Required</h2>
-    <p>Please sign in with your <strong>Map My Friend</strong> account first so your friends can see your name in the game.</p>
-    <a href="auth.html" class="btn btn-primary" style="text-align:center; text-decoration:none;">Go to Sign In</a>
+ <div id="statusBanner" class="status-banner hidden"></div>
+
+ <!-- 1. Lobby View -->
+ <section id="lobbyView" class="card">
+  <h2>Bluff Card Game</h2>
+  <p class="sub">Create a room or join with your friend's 4-digit code. Syncs in real time.</p>
+  <div class="lobby-grid">
+   <div class="lobby-box">
+    <h3>Create a New Room</h3>
+    <p>Generate a 4-digit code and invite friends to join your table.</p>
+    <button type="button" id="createRoomBtn" class="btn btn-primary">➕ Create Room</button>
+   </div>
+   <div class="lobby-box">
+    <h3>Join Existing Room</h3>
+    <p>Enter the 4-digit room code shared by your friend.</p>
+    <input type="text" id="joinCodeInput" maxlength="4" inputmode="numeric" placeholder="e.g. 9708">
+    <button type="button" id="joinRoomBtn" class="btn btn-blue">🚪 Join Room</button>
+   </div>
+  </div>
+ </section>
+
+ <!-- 2. Waiting Room View -->
+ <section id="waitingView" class="card hidden">
+  <div class="room-header">
+   <div>
+    <h2>Waiting Room</h2>
+    <p class="sub" style="margin:0">Share this code with your friends. Host can start once 2+ players join.</p>
+   </div>
+   <div class="room-code-badge">
+    <span>CODE:</span>
+    <span id="displayRoomCode">----</span>
+   </div>
   </div>
 
-  <!-- LOBBY -->
-  <div id="lobbyScreen" class="card-box hidden">
-    <h2>Play Bluff Online</h2>
-    <p>Create a room and share the 4-digit code with your friends, or join an existing room.</p>
-    <button class="btn btn-primary" onclick="createRoom()">+ Create New Room</button>
-    <div class="divider">— OR JOIN A FRIEND —</div>
-    <input type="text" id="joinCodeInput" maxlength="6" placeholder="ROOM CODE" />
-    <button class="btn btn-success" onclick="joinRoom()">Join Room</button>
+  <div id="waitingPlayers" class="player-list"></div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+   <button type="button" id="startGameBtn" class="btn btn-primary" style="flex:2">🚀 Start Game</button>
+   <button type="button" id="refreshRoomBtn" class="btn btn-ghost" style="flex:1">↻ Refresh</button>
+   <button type="button" id="leaveRoomBtn" class="btn btn-danger" style="flex:1">Leave Room</button>
+  </div>
+ </section>
+
+ <!-- 3. Active Game View -->
+ <section id="gameView" class="card hidden">
+  <div class="room-header" style="margin-bottom:12px">
+   <div>
+    <h2 style="font-size:18px">Room <span id="gameRoomCode">----</span></h2>
+    <div id="turnIndicator" style="font-size:13px;font-weight:700;color:#fcd34d">Loading turn…</div>
+   </div>
+   <button type="button" id="leaveGameBtn" class="nav-pill danger">Leave Game</button>
   </div>
 
-  <!-- WAITING ROOM -->
-  <div id="waitingScreen" class="card-box hidden">
-    <h2>Waiting for Friends...</h2>
-    <div class="room-code-display" id="displayRoomCode">----</div>
-    <button class="btn btn-sm" onclick="copyInviteLink()">📋 Copy Invite Link</button>
-    <ul class="player-list" id="waitingPlayerList"></ul>
-    <button id="startGameBtn" class="btn btn-primary hidden" onclick="startGame()">Start Game</button>
-    <p id="waitingHint">Share the code above. Need at least 2 players to start.</p>
+  <div class="table-felt">
+   <div id="opponentsBar" class="opponents-bar"></div>
+
+   <div class="center-pile">
+    <div class="pile-meta" id="pileInfo">Pile is empty — start the round!</div>
+    <div id="pileStack" class="pile-stack"></div>
+    <div id="lastActionText" style="font-size:12.5px;color:#e2e8f0"></div>
+   </div>
+
+   <div style="text-align:center;font-size:12px;font-weight:700;color:#a7f3d0;margin-bottom:4px">
+    Your Hand (<span id="myCardCount">0</span> cards) — Tap cards to select
+   </div>
+   <div id="myHand" class="hand-area"></div>
   </div>
 
-  <!-- ACTIVE GAME -->
-  <div id="gameScreen" class="hidden" style="display:flex; flex-direction:column; align-items:center;">
-    <div class="opponents" id="opponentsRow"></div>
-
-    <div class="table-area">
-      <div class="turn-banner" id="turnBanner">Loading...</div>
-      <div class="pile-visual" id="pileCount">0</div>
-      <div class="last-claim" id="lastClaimText">No cards played yet</div>
-      <div class="reveal-box hidden" id="revealBox"></div>
-      <button id="callBluffBtn" class="btn btn-danger hidden" onclick="callBluff()">🚨 CALL BLUFF!</button>
-    </div>
-
-    <div class="controls-bar">
-      <select id="rankSelect">
-        <option value="A">Claim: A</option>
-        <option value="2">Claim: 2</option>
-        <option value="3">Claim: 3</option>
-        <option value="4">Claim: 4</option>
-        <option value="5">Claim: 5</option>
-        <option value="6">Claim: 6</option>
-        <option value="7">Claim: 7</option>
-        <option value="8">Claim: 8</option>
-        <option value="9">Claim: 9</option>
-        <option value="10">Claim: 10</option>
-        <option value="J">Claim: J</option>
-        <option value="Q">Claim: Q</option>
-        <option value="K">Claim: K</option>
-      </select>
-      <button id="playCardsBtn" class="btn btn-primary" onclick="playSelectedCards()" disabled>Play Face-Down (0)</button>
-    </div>
-
-    <div class="hand-scroll" id="myHand"></div>
+  <div class="controls-bar">
+   <label style="font-size:12.5px;font-weight:700;color:#cbd5e1">Declare Rank:</label>
+   <select id="declareRank">
+    <option value="A">Ace (A)</option>
+    <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+    <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+    <option value="8">8</option><option value="9">9</option><option value="10">10</option>
+    <option value="J">Jack (J)</option><option value="Q">Queen (Q)</option><option value="K">King (K)</option>
+   </select>
+   <button type="button" id="playCardsBtn" class="btn btn-primary">🃏 Play Selected</button>
+   <button type="button" id="bluffBtn" class="btn btn-danger">🚨 Call Bluff!</button>
+   <button type="button" id="passBtn" class="btn btn-ghost">⏭️ Pass</button>
   </div>
 
-  <!-- WINNER -->
-  <div id="winnerScreen" class="card-box hidden">
-    <h2 id="winnerTitle">🎉 Winner!</h2>
-    <p>Match finished. Clicking below will clean up this room automatically.</p>
-    <button class="btn btn-primary" onclick="leaveRoom()">Back to Lobby</button>
-  </div>
+  <div id="winnerBox" class="status-banner success hidden" style="margin-top:14px;text-align:center;font-size:15px"></div>
+  <div id="gameLog" class="log-box">Game ready.</div>
+ </section>
 </main>
 
-<footer>Crafted with ❤️ by anurag</footer>
+<footer>
+ Crafted with ❤️ by <b>Anurag</b>
+</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // ====== PASTE YOUR PUBLIC ANON KEY FROM map.html ======
-  const SUPABASE_URL = 'https://hqftomrnhnohcshdrcbw.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_UEHITD6KgFv8NtDXx8RJFw_OIqbKQ9T';
-  // ======================================================
+const SUPABASE_URL = "https://hqftomrnhnohcshdrcbw.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxZnRvbXJuaG5vaGNzaGRyY2J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzcxNTMsImV4cCI6MjExMjkxMzE1M30.OKJGkM-t0zncd-STFW4J9ClnakpssDnh2wenb28Ic7k";
 
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+const ROOM_KEY = 'bluff_active_room_code';
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SUITS = ['♠','♥','♦','♣'];
 
-  let currentUser = null;
-  let roomCode = null;
-  let state = null;
-  let selectedIndices = new Set();
-  let channel = null;
+let supabaseClient = null;
+let currentUser = null;
+let currentName = 'Player';
+let currentRoom = null;
+let roomChannel = null;
+let pollTimer = null;
+let selectedIndices = new Set();
 
-  function showOnly(id) {
-    ['authNotice','lobbyScreen','waitingScreen','gameScreen','winnerScreen'].forEach(s => {
-      document.getElementById(s).classList.toggle('hidden', s !== id);
-    });
-    const inRoom = ['waitingScreen','gameScreen','winnerScreen'].includes(id);
-    document.getElementById('leaveRoomBtn').classList.toggle('hidden', !inRoom);
+function showBanner(msg, type=''){
+ const el = $('statusBanner');
+ el.textContent = msg;
+ el.className = 'status-banner' + (type ? ' ' + type : '');
+ el.classList.remove('hidden');
+}
+function hideBanner(){ $('statusBanner').classList.add('hidden'); }
+
+function showView(id){
+ ['lobbyView','waitingView','gameView'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+}
+
+function buildDeck(){
+ const deck = [];
+ for(const s of SUITS){
+  for(const r of RANKS){
+   deck.push({ r, s });
   }
+ }
+ for(let i = deck.length - 1; i > 0; i--){
+  const j = Math.floor(Math.random() * (i + 1));
+  [deck[i], deck[j]] = [deck[j], deck[i]];
+ }
+ return deck;
+}
 
-  async function init() {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session || !session.user) {
-      showOnly('authNotice');
-      return;
-    }
-    currentUser = session.user;
+function getPlayers(){ return Array.isArray(currentRoom?.players) ? currentRoom.players : []; }
+function getState(){ return currentRoom?.game_state || {}; }
 
-    const params = new URLSearchParams(window.location.search);
-    const inviteRoom = params.get('room');
-    if (inviteRoom) {
-      document.getElementById('joinCodeInput').value = inviteRoom.toUpperCase();
-      await joinRoom();
-    } else {
-      showOnly('lobbyScreen');
-    }
+function isHost(){
+ return currentRoom && currentUser && currentRoom.host_id === currentUser.id;
+}
+
+function saveActiveRoom(code){
+ if(code) sessionStorage.setItem(ROOM_KEY, code);
+ else sessionStorage.removeItem(ROOM_KEY);
+}
+
+function stopSync(){
+ if(roomChannel){
+  supabaseClient.removeChannel(roomChannel);
+  roomChannel = null;
+ }
+ if(pollTimer){
+  clearInterval(pollTimer);
+  pollTimer = null;
+ }
+}
+
+function startSync(code){
+ stopSync();
+ // 1. Supabase Realtime listener
+ roomChannel = supabaseClient
+  .channel('bluff-room-' + code)
+  .on('postgres_changes', {
+   event: '*',
+   schema: 'public',
+   table: 'bluff_rooms',
+   filter: `code=eq.${code}`
+  }, payload => {
+   if(payload.new){
+    currentRoom = payload.new;
+    renderRoom();
+   }
+  })
+  .subscribe();
+
+ // 2. Fallback polling every 3s in case Realtime isn't enabled on table
+ pollTimer = setInterval(async () => {
+  if(!currentRoom) return;
+  const { data } = await supabaseClient
+   .from('bluff_rooms')
+   .select('*')
+   .eq('code', code)
+   .maybeSingle();
+  if(data && JSON.stringify(data) !== JSON.stringify(currentRoom)){
+   currentRoom = data;
+   renderRoom();
   }
+ }, 3000);
+}
 
-  async function createRoom() {
-    const { data: code, error } = await sb.rpc('create_bluff_room');
-    if (error) return alert('Could not create room: ' + error.message);
-    roomCode = code;
-    await subscribeAndLoad();
+async function fetchRoom(code){
+ const { data, error } = await supabaseClient
+  .from('bluff_rooms')
+  .select('*')
+  .eq('code', code)
+  .maybeSingle();
+ if(error) throw error;
+ return data;
+}
+
+async function updateRoomInDb(patch){
+ const { data, error } = await supabaseClient
+  .from('bluff_rooms')
+  .update(patch)
+  .eq('code', currentRoom.code)
+  .select()
+  .single();
+ if(error) throw error;
+ currentRoom = data;
+ renderRoom();
+}
+
+function renderRoom(){
+ if(!currentRoom){ showView('lobbyView'); return; }
+ const players = getPlayers();
+
+ if(currentRoom.status === 'waiting'){
+  showView('waitingView');
+  $('displayRoomCode').textContent = currentRoom.code;
+  const list = $('waitingPlayers');
+  list.innerHTML = '';
+  players.forEach(p => {
+   const chip = document.createElement('div');
+   chip.className = 'player-chip';
+   chip.innerHTML = `<span>${p.name}${p.id === currentUser.id ? ' (You)' : ''}</span>` +
+    (p.id === currentRoom.host_id ? '<span class="host-tag">Host</span>' : '');
+   list.appendChild(chip);
+  });
+
+  const startBtn = $('startGameBtn');
+  if(isHost()){
+   startBtn.classList.remove('hidden');
+   startBtn.disabled = players.length < 2;
+   startBtn.textContent = players.length < 2 ? 'Waiting for 2+ players…' : `🚀 Start Game (${players.length} players)`;
+  } else {
+   startBtn.classList.add('hidden');
   }
+  return;
+ }
 
-  async function joinRoom() {
-    const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-    if (!code) return alert('Enter a room code.');
-    const { data: joinedCode, error } = await sb.rpc('join_bluff_room', { p_room_code: code });
-    if (error) return alert('Could not join room: ' + error.message);
-    roomCode = joinedCode;
-    await subscribeAndLoad();
+ // Active Game View
+ showView('gameView');
+ $('gameRoomCode').textContent = currentRoom.code;
+ const state = getState();
+ const hands = state.hands || {};
+ const myHand = Array.isArray(hands[currentUser.id]) ? hands[currentUser.id] : [];
+ const turnPlayer = players[state.turnIndex || 0];
+ const isMyTurn = turnPlayer && turnPlayer.id === currentUser.id && !state.winner;
+
+ $('turnIndicator').textContent = state.winner
+  ? `🏆 ${state.winner} won the game!`
+  : (isMyTurn ? '🟢 YOUR TURN!' : `⏳ Waiting for ${turnPlayer?.name || 'player'}…`);
+
+ // Opponents bar
+ const oppBar = $('opponentsBar');
+ oppBar.innerHTML = '';
+ players.forEach((p, idx) => {
+  const count = (hands[p.id] || []).length;
+  const pill = document.createElement('div');
+  pill.className = 'opp-pill' + (idx === state.turnIndex && !state.winner ? ' active-turn' : '');
+  pill.textContent = `${p.name}${p.id === currentUser.id ? ' (You)' : ''}: ${count} 🃏`;
+  oppBar.appendChild(pill);
+ });
+
+ // Center pile
+ const pile = Array.isArray(state.pile) ? state.pile : [];
+ const pileStack = $('pileStack');
+ pileStack.innerHTML = '';
+ const showBacks = Math.min(pile.length, 6);
+ for(let i = 0; i < showBacks; i++){
+  const back = document.createElement('div');
+  back.className = 'card-back';
+  pileStack.appendChild(back);
+ }
+ $('pileInfo').textContent = pile.length
+  ? `${pile.length} card(s) in pile` + (state.declaredRank ? ` • Claimed: ${state.declaredRank}` : '')
+  : 'Pile is empty — play any rank to start!';
+ $('lastActionText').textContent = state.lastAction || '';
+
+ // My hand
+ $('myCardCount').textContent = myHand.length;
+ const handEl = $('myHand');
+ handEl.innerHTML = '';
+ myHand.forEach((card, idx) => {
+  const isRed = card.s === '♥' || card.s === '♦';
+  const div = document.createElement('div');
+  div.className = 'play-card' + (isRed ? ' red' : '') + (selectedIndices.has(idx) ? ' selected' : '');
+  div.innerHTML = `<div>${card.r}${card.s}</div><div class="suit-mid">${card.s}</div><div style="text-align:right">${card.r}</div>`;
+  div.addEventListener('click', () => {
+   if(selectedIndices.has(idx)) selectedIndices.delete(idx);
+   else selectedIndices.add(idx);
+   renderRoom();
+  });
+  handEl.appendChild(div);
+ });
+
+ // Buttons state
+ $('playCardsBtn').disabled = !isMyTurn || selectedIndices.size === 0;
+ $('passBtn').disabled = !isMyTurn || !state.lastPlay;
+ $('bluffBtn').disabled = !isMyTurn || !state.lastPlay || state.lastPlay.playerId === currentUser.id;
+
+ const declareSelect = $('declareRank');
+ if(state.declaredRank && state.pile?.length > 0){
+  declareSelect.value = state.declaredRank;
+  declareSelect.disabled = true;
+ } else {
+  declareSelect.disabled = false;
+ }
+
+ const winBox = $('winnerBox');
+ if(state.winner){
+  winBox.textContent = `🎉 Game Over! ${state.winner} emptied their hand and won!`;
+  winBox.classList.remove('hidden');
+ } else {
+  winBox.classList.add('hidden');
+ }
+
+ $('gameLog').textContent = state.lastAction || 'Select cards and play your turn.';
+}
+
+async function createRoom(){
+ hideBanner();
+ const code = String(Math.floor(1000 + Math.random() * 9000));
+ const initialPlayers = [{ id: currentUser.id, name: currentName }];
+ try{
+  const { data, error } = await supabaseClient
+   .from('bluff_rooms')
+   .insert({
+    code,
+    host_id: currentUser.id,
+    status: 'waiting',
+    players: initialPlayers,
+    game_state: {}
+   })
+   .select()
+   .single();
+  if(error) throw error;
+  currentRoom = data;
+  saveActiveRoom(code);
+  startSync(code);
+  renderRoom();
+ } catch(err){
+  showBanner('Could not create room: ' + err.message, 'error');
+ }
+}
+
+async function joinRoom(code){
+ hideBanner();
+ code = String(code || '').trim();
+ if(code.length !== 4){
+  showBanner('Please enter a valid 4-digit room code.', 'error');
+  return;
+ }
+ try{
+  const room = await fetchRoom(code);
+  if(!room){
+   showBanner(`Room ${code} not found. Check the code and try again.`, 'error');
+   return;
   }
-
-  async function subscribeAndLoad() {
-    await refreshState();
-    if (channel) await sb.removeChannel(channel);
-    channel = sb.channel('bluff-' + roomCode)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bluff_rooms', filter: `room_code=eq.${roomCode}` }, refreshState)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bluff_players', filter: `room_code=eq.${roomCode}` }, refreshState)
-      .subscribe();
+  const players = Array.isArray(room.players) ? room.players : [];
+  const alreadyIn = players.some(p => p.id === currentUser.id);
+  if(!alreadyIn){
+   if(room.status !== 'waiting'){
+    showBanner('That game has already started.', 'error');
+    return;
+   }
+   players.push({ id: currentUser.id, name: currentName });
+   const { data, error } = await supabaseClient
+    .from('bluff_rooms')
+    .update({ players })
+    .eq('code', code)
+    .select()
+    .single();
+   if(error) throw error;
+   currentRoom = data;
+  } else {
+   currentRoom = room;
   }
+  saveActiveRoom(code);
+  startSync(code);
+  renderRoom();
+ } catch(err){
+  showBanner('Could not join room: ' + err.message, 'error');
+ }
+}
 
-  async function refreshState() {
-    if (!roomCode) return;
-    const { data, error } = await sb.rpc('get_bluff_state', { p_room_code: roomCode });
-    if (error) return console.error(error);
-    if (!data) {
-      alert('The room was closed.');
-      resetToLobby();
-      return;
-    }
-    state = data;
-    render();
+async function startGame(){
+ if(!currentRoom) return;
+ // Re-fetch latest room state first so player list is fresh
+ const fresh = await fetchRoom(currentRoom.code);
+ if(fresh) currentRoom = fresh;
+ const players = getPlayers();
+ if(players.length < 2){
+  showBanner('Need at least 2 players to start.', 'error');
+  return;
+ }
+ const deck = buildDeck();
+ const hands = {};
+ players.forEach(p => { hands[p.id] = []; });
+ deck.forEach((card, i) => {
+  const target = players[i % players.length].id;
+  hands[target].push(card);
+ });
+ selectedIndices.clear();
+ try{
+  await updateRoomInDb({
+   status: 'playing',
+   game_state: {
+    hands,
+    pile: [],
+    turnIndex: 0,
+    declaredRank: null,
+    lastPlay: null,
+    lastAction: `Game started! ${players[0].name} goes first.`,
+    winner: null
+   }
+  });
+ } catch(err){
+  showBanner('Could not start game: ' + err.message, 'error');
+ }
+}
+
+async function playSelectedCards(){
+ if(!currentRoom || selectedIndices.size === 0) return;
+ const players = getPlayers();
+ const state = structuredClone(getState());
+ const myHand = state.hands[currentUser.id] || [];
+ const indices = Array.from(selectedIndices).sort((a,b) => b - a);
+ const playedCards = [];
+ indices.forEach(i => {
+  if(myHand[i]) playedCards.push(myHand.splice(i, 1)[0]);
+ });
+ state.hands[currentUser.id] = myHand;
+ state.pile = [...(state.pile || []), ...playedCards];
+ const declared = state.declaredRank || $('declareRank').value;
+ state.declaredRank = declared;
+ state.lastPlay = { playerId: currentUser.id, playerName: currentName, cards: playedCards, declaredRank: declared };
+ state.lastAction = `${currentName} played ${playedCards.length} card(s) claiming ${declared}.`;
+
+ if(myHand.length === 0){
+  state.winner = currentName;
+ } else {
+  state.turnIndex = ((state.turnIndex || 0) + 1) % players.length;
+ }
+ selectedIndices.clear();
+ await updateRoomInDb({ game_state: state });
+}
+
+async function passTurn(){
+ const players = getPlayers();
+ const state = structuredClone(getState());
+ state.turnIndex = ((state.turnIndex || 0) + 1) % players.length;
+ state.lastAction = `${currentName} passed.`;
+ await updateRoomInDb({ game_state: state });
+}
+
+async function callBluff(){
+ const players = getPlayers();
+ const state = structuredClone(getState());
+ if(!state.lastPlay) return;
+ const { playerId, playerName, cards, declaredRank } = state.lastPlay;
+ const wasBluff = cards.some(c => c.r !== declaredRank);
+ const pile = state.pile || [];
+ let loserId, loserName;
+ if(wasBluff){
+  loserId = playerId;
+  loserName = playerName;
+  state.lastAction = `🚨 BLUFF CAUGHT! ${playerName} lied about ${declaredRank} and takes ${pile.length} cards!`;
+ } else {
+  loserId = currentUser.id;
+  loserName = currentName;
+  state.lastAction = `❌ Wrong call! ${playerName} told the truth (${declaredRank}). ${currentName} takes ${pile.length} cards!`;
+ }
+ state.hands[loserId] = [...(state.hands[loserId] || []), ...pile];
+ state.pile = [];
+ state.declaredRank = null;
+ state.lastPlay = null;
+ const winnerIdx = players.findIndex(p => p.id === (wasBluff ? currentUser.id : playerId));
+ state.turnIndex = winnerIdx >= 0 ? winnerIdx : 0;
+ await updateRoomInDb({ game_state: state });
+}
+
+function leaveRoom(){
+ stopSync();
+ saveActiveRoom(null);
+ currentRoom = null;
+ selectedIndices.clear();
+ hideBanner();
+ showView('lobbyView');
+}
+
+async function initAuth(){
+ supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true }
+ });
+
+ supabaseClient.auth.onAuthStateChange((event, session) => {
+  if(event === 'SIGNED_OUT'){
+   window.location.href = 'auth.html';
   }
+ });
 
-  function render() {
-    const players = state.players || [];
+ const { data: { session } } = await supabaseClient.auth.getSession();
+ if(!session?.user){
+  window.location.href = 'auth.html';
+  return;
+ }
+ currentUser = session.user;
 
-    if (state.status === 'waiting') {
-      showOnly('waitingScreen');
-      document.getElementById('displayRoomCode').textContent = state.room_code;
-      document.getElementById('waitingPlayerList').innerHTML = players.map((p, i) =>
-        `<li><span>${p.display_name}${p.user_id === currentUser.id ? ' (You)' : ''}</span><span>${p.user_id === state.host_id ? 'Host' : '#' + (i + 1)}</span></li>`
-      ).join('');
-      const isHost = state.host_id === currentUser.id;
-      document.getElementById('startGameBtn').classList.toggle('hidden', !isHost);
-      document.getElementById('startGameBtn').disabled = players.length < 2;
-      document.getElementById('waitingHint').textContent = players.length < 2
-        ? 'Share the code above. Need at least 2 players to start.'
-        : (isHost ? 'Ready! Click Start Game.' : 'Waiting for the host to start...');
-      return;
-    }
+ const { data: profile } = await supabaseClient
+  .from('profiles')
+  .select('display_name')
+  .eq('id', currentUser.id)
+  .maybeSingle();
 
-    if (state.status === 'finished') {
-      showOnly('winnerScreen');
-      document.getElementById('winnerTitle').textContent = `🎉 ${state.winner_name} Wins!`;
-      return;
-    }
+ currentName = profile?.display_name || currentUser.email?.split('@')[0] || 'Player';
+ $('userLabel').textContent = `👤 ${currentName}`;
 
-    showOnly('gameScreen');
-    const isMyTurn = state.turn_user_id === currentUser.id;
-    const turnPlayer = players.find(p => p.user_id === state.turn_user_id);
+ // Restore room after page refresh
+ const savedCode = sessionStorage.getItem(ROOM_KEY);
+ if(savedCode){
+  await joinRoom(savedCode);
+ } else {
+  showView('lobbyView');
+ }
+}
 
-    document.getElementById('opponentsRow').innerHTML = players
-      .filter(p => p.user_id !== currentUser.id)
-      .map(p => `<div class="opp-pill ${p.user_id === state.turn_user_id ? 'active-turn' : ''}">
-        <span>${p.display_name}</span><span class="badge">🃏 ${p.card_count}</span>
-      </div>`).join('');
+$('createRoomBtn').addEventListener('click', createRoom);
+$('joinRoomBtn').addEventListener('click', () => joinRoom($('joinCodeInput').value));
+$('refreshRoomBtn').addEventListener('click', async () => {
+ if(!currentRoom) return;
+ const fresh = await fetchRoom(currentRoom.code);
+ if(fresh){ currentRoom = fresh; renderRoom(); }
+});
+$('startGameBtn').addEventListener('click', startGame);
+$('leaveRoomBtn').addEventListener('click', leaveRoom);
+$('leaveGameBtn').addEventListener('click', leaveRoom);
+$('playCardsBtn').addEventListener('click', playSelectedCards);
+$('passBtn').addEventListener('click', passTurn);
+$('bluffBtn').addEventListener('click', callBluff);
+$('signOutBtn').addEventListener('click', async () => {
+ stopSync();
+ saveActiveRoom(null);
+ await supabaseClient.auth.signOut();
+ window.location.href = 'auth.html';
+});
 
-    document.getElementById('turnBanner').textContent = isMyTurn ? '🔥 Your Turn!' : `Waiting for ${turnPlayer?.display_name || '...'}...`;
-    document.getElementById('pileCount').textContent = state.pile_count || 0;
-
-    const lp = state.last_play;
-    const revealBox = document.getElementById('revealBox');
-    if (lp && lp.revealed_message) {
-      revealBox.textContent = lp.revealed_message;
-      revealBox.classList.remove('hidden');
-    } else {
-      revealBox.classList.add('hidden');
-    }
-
-    if (lp && !lp.revealed) {
-      document.getElementById('lastClaimText').textContent = `${lp.player_name} played ${lp.card_count} × ${lp.claimed_rank}`;
-    } else {
-      document.getElementById('lastClaimText').textContent = state.current_rank ? `Current rank: ${state.current_rank}` : 'Play any rank to start!';
-    }
-
-    const canCallBluff = lp && !lp.revealed && lp.player_id !== currentUser.id;
-    document.getElementById('callBluffBtn').classList.toggle('hidden', !canCallBluff);
-
-    const rankSel = document.getElementById('rankSelect');
-    if (state.current_rank) {
-      rankSel.value = state.current_rank;
-      rankSel.disabled = true;
-    } else {
-      rankSel.disabled = !isMyTurn;
-    }
-
-    const hand = state.my_hand || [];
-    document.getElementById('myHand').innerHTML = hand.map((c, idx) => {
-      const isRed = c.s === '♥' || c.s === '♦';
-      const sel = selectedIndices.has(idx) ? 'selected' : '';
-      return `<div class="playing-card ${isRed ? 'red' : ''} ${sel}" onclick="toggleCard(${idx})">
-        <div>${c.r}</div><div class="suit">${c.s}</div>
-      </div>`;
-    }).join('');
-
-    const playBtn = document.getElementById('playCardsBtn');
-    playBtn.textContent = `Play Face-Down (${selectedIndices.size})`;
-    playBtn.disabled = !isMyTurn || selectedIndices.size === 0 || selectedIndices.size > 4;
-  }
-
-  function toggleCard(idx) {
-    if (selectedIndices.has(idx)) {
-      selectedIndices.delete(idx);
-    } else if (selectedIndices.size < 4) {
-      selectedIndices.add(idx);
-    }
-    render();
-  }
-
-  async function startGame() {
-    const { error } = await sb.rpc('start_bluff_game', { p_room_code: roomCode });
-    if (error) alert(error.message);
-  }
-
-  async function playSelectedCards() {
-    const indices = Array.from(selectedIndices);
-    const rank = state.current_rank || document.getElementById('rankSelect').value;
-    const { error } = await sb.rpc('play_bluff_cards', {
-      p_room_code: roomCode,
-      p_card_indices: indices,
-      p_claimed_rank: rank
-    });
-    if (error) return alert(error.message);
-    selectedIndices.clear();
-  }
-
-  async function callBluff() {
-    const { error } = await sb.rpc('call_bluff', { p_room_code: roomCode });
-    if (error) alert(error.message);
-  }
-
-  function copyInviteLink() {
-    const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
-    navigator.clipboard?.writeText(url);
-    alert('Invite link copied:\n' + url);
-  }
-
-  async function leaveRoom() {
-    if (roomCode) {
-      await sb.rpc('leave_bluff_room', { p_room_code: roomCode });
-    }
-    resetToLobby();
-  }
-
-  function resetToLobby() {
-    if (channel) sb.removeChannel(channel);
-    roomCode = null;
-    state = null;
-    selectedIndices.clear();
-    history.replaceState({}, '', window.location.pathname);
-    showOnly('lobbyScreen');
-  }
-
-  init();
+initAuth();
 </script>
 </body>
 </html>
