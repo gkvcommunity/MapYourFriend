@@ -1,7 +1,7 @@
 /* ==========================================================================
    BLUFF 3D ULTRA — bluff-game.js
    Supabase Auth, Ultra-Fast Broadcast + Realtime + Rev-Gated Poll Sync,
-   Strict Bluff Rules, Optimistic Locks, Presence Invites & Audio/FX Wiring
+   Strict Bluff Rules, Optimistic Locks, Presence Invites, Timers & Audio/FX
    ========================================================================== */
 
 (function (global) {
@@ -12,6 +12,10 @@
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxZnRvbXJuaG5vaGNzaGRyY2J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMzcxNTMsImV4cCI6MjExMjkxMzE1M30.OKJGkM-t0zncd-STFW4J9ClnakpssDnh2wenb28Ic7k';
   const ROOM_COLS = 'code,host_id,status,players,game_state';
   const ROOM_KEY = 'bluff_active_room_code';
+
+  /* ---------- Timer Constants ---------- */
+  const TURN_DURATION_MS = 25000;      // 25s per turn
+  const CHALLENGE_DURATION_MS = 12000; // 12s to call Bluff after a play
 
   const $ = (id) => document.getElementById(id);
 
@@ -115,6 +119,11 @@
   let bannerTimer = null;
   let revealTimers = [];
 
+  // Timer loop state
+  let gameTimerInterval = null;
+  let lastTickSecond = -1;
+  let lastAutoPassRev = -1;
+
   const selectedIds = new Set();
   let rankManuallyChosen = false;
   let currentMyHand = [];
@@ -215,10 +224,128 @@
     lastPileCountRendered = -1;
     lastPlayersSig = '';
     lastWaitingPlayerCount = 0;
+    lastTickSecond = -1;
+    lastAutoPassRev = -1;
     wasMyTurn = false;
     selectedIds.clear();
     rankManuallyChosen = false;
     currentMyHand = [];
+    hideTimerBar();
+  }
+
+  /* ---------- Countdown Timer Logic (25s Turn / 12s Challenge) ---------- */
+  function hideTimerBar() {
+    const wrap = $('turnTimerWrap');
+    if (wrap) {
+      wrap.classList.add('hidden');
+      wrap.classList.remove('urgent', 'challenge');
+    }
+  }
+
+  function stopGameTimer() {
+    if (gameTimerInterval) {
+      clearInterval(gameTimerInterval);
+      gameTimerInterval = null;
+    }
+    hideTimerBar();
+  }
+
+  function isChallengeWindowOpen(state) {
+    if (!state || !state.lastPlay || state.winner) return false;
+    if (!state.challengeUntil) return true; // fallback for older state objects
+    return Date.now() < Number(state.challengeUntil);
+  }
+
+  function startGameTimer() {
+    if (gameTimerInterval) return;
+    gameTimerInterval = setInterval(tickGameTimer, 200);
+  }
+
+  function tickGameTimer() {
+    if (!currentRoom || currentRoom.status !== 'playing') {
+      hideTimerBar();
+      return;
+    }
+
+    const state = getState();
+    const wrap = $('turnTimerWrap');
+    const label = $('turnTimerLabel');
+    const bar = $('turnTimerBar');
+    if (!wrap || !label || !bar) return;
+
+    if (state.winner) {
+      hideTimerBar();
+      return;
+    }
+
+    const now = Date.now();
+    const challengeUntil = Number(state.challengeUntil || 0);
+    const turnDeadline = Number(state.turnDeadline || 0);
+    const players = getPlayers();
+    const turnPlayer = players[state.turnIndex || 0];
+    const isMyTurn = Boolean(turnPlayer && turnPlayer.id === currentUser?.id && !state.pendingWinner);
+
+    // Phase 1: 12-Second Challenge Window
+    if (state.lastPlay && challengeUntil > now) {
+      const remainingMs = Math.max(0, challengeUntil - now);
+      const sec = Math.ceil(remainingMs / 1000);
+      const pct = Math.max(0, Math.min(100, (remainingMs / CHALLENGE_DURATION_MS) * 100));
+
+      wrap.classList.remove('hidden', 'urgent');
+      wrap.classList.add('challenge');
+      label.textContent = `BLUFF ${sec}s`;
+      bar.style.width = `${pct.toFixed(1)}%`;
+
+      if (sec <= 3 && sec !== lastTickSecond) {
+        lastTickSecond = sec;
+        playSfx('select');
+        haptic(15);
+      }
+      return;
+    }
+
+    // Lock Bluff button immediately when challenge window closes
+    if (state.lastPlay && challengeUntil > 0 && now >= challengeUntil) {
+      const bluffBtn = $('bluffBtn');
+      if (bluffBtn && !bluffBtn.disabled) {
+        bluffBtn.disabled = true;
+        bluffBtn.classList.remove('pulse-call');
+      }
+    }
+
+    // Phase 2: 25-Second Turn Timer
+    if (turnDeadline > 0 && !state.pendingWinner) {
+      const remainingMs = Math.max(0, turnDeadline - now);
+      const sec = Math.ceil(remainingMs / 1000);
+      const pct = Math.max(0, Math.min(100, (remainingMs / TURN_DURATION_MS) * 100));
+
+      wrap.classList.remove('hidden', 'challenge');
+      wrap.classList.toggle('urgent', sec <= 5 && sec > 0);
+      label.textContent = `${sec}s`;
+      bar.style.width = `${pct.toFixed(1)}%`;
+
+      if (sec <= 5 && sec > 0 && sec !== lastTickSecond) {
+        lastTickSecond = sec;
+        if (isMyTurn) {
+          playSfx('select');
+          haptic(20);
+        }
+      }
+
+      // Auto-pass when the active player's timer hits 0
+      if (remainingMs === 0 && isMyTurn && !isBusy && Number(state.rev || 0) !== lastAutoPassRev) {
+        lastAutoPassRev = Number(state.rev || 0);
+        if (state.lastPlay) {
+          showBanner('Time up — turn auto-passed.', 'warn', 2400);
+          passTurn();
+        } else {
+          showBanner('Time up! Play at least 1 card to start the round.', 'warn', 2600);
+        }
+      }
+      return;
+    }
+
+    hideTimerBar();
   }
 
   /* ---------- Supabase Realtime + Broadcast + Fallback Poll ---------- */
@@ -482,7 +609,10 @@
     }
 
     const activeClaim = lockRank ? state.declaredRank : (sel ? sel.value : 'A');
-    const canCallBluff = !state.winner && Boolean(state.lastPlay) && state.lastPlay.playerId !== currentUser?.id;
+    const canCallBluff = !state.winner
+      && Boolean(state.lastPlay)
+      && state.lastPlay.playerId !== currentUser?.id
+      && isChallengeWindowOpen(state);
 
     const playBtn = $('playCardsBtn');
     const bluffBtn = $('bluffBtn');
@@ -564,6 +694,7 @@
   /* ---------- Main Room & Arena Renderer ---------- */
   function renderRoom(playEffects = false, isLocalAction = false) {
     if (!currentRoom) {
+      stopGameTimer();
       setTension(false, 0);
       setAudioMode('lobby');
       showView('lobbyView');
@@ -574,6 +705,7 @@
 
     /* --- Waiting Room --- */
     if (currentRoom.status === 'waiting') {
+      stopGameTimer();
       setTension(false, 0);
       setAudioMode('waiting');
       showView('waitingView');
@@ -621,6 +753,8 @@
 
     /* --- Active 3D Game Arena --- */
     showView('gameView');
+    startGameTimer();
+
     const roomCodeEl = $('gameRoomCode');
     if (roomCodeEl) roomCodeEl.textContent = currentRoom.code;
 
@@ -649,6 +783,8 @@
       lastRevealRevShown = -1;
       lastTableRevRendered = -1;
       lastPileCountRendered = -1;
+      lastTickSecond = -1;
+      lastAutoPassRev = -1;
       wasMyTurn = false;
       selectedIds.clear();
       rankManuallyChosen = false;
@@ -658,6 +794,7 @@
     const fx = FX();
     if (playEffects && rev !== lastRevSounded) {
       lastRevSounded = rev;
+      lastTickSecond = -1;
       const ev = state.eventType;
 
       if (ev === 'start') {
@@ -896,6 +1033,7 @@
     }
 
     updateControlsUI();
+    tickGameTimer();
   }
 
   /* ---------- Room & Gameplay Actions ---------- */
@@ -1067,6 +1205,8 @@
         lastActorId: null,
         lastReveal: null,
         pendingWinner: null,
+        challengeUntil: 0,
+        turnDeadline: Date.now() + TURN_DURATION_MS,
         lastAction: `Game started (${deckCount} deck${deckCount > 1 ? 's' : ''})! ${leftoverPile.length ? leftoverPile.length + ' leftover in pile. ' : ''}${players[0].name} goes first.`,
         winner: null
       };
@@ -1111,6 +1251,7 @@
 
       const lockRank = Boolean(state.declaredRank && state.pile?.length > 0 && state.lastPlay);
       const declared = lockRank ? state.declaredRank : ($('declareRank')?.value || played[0].r);
+      const now = Date.now();
 
       state.rev = prevRev + 1;
       state.hands[currentUser.id] = remaining;
@@ -1118,8 +1259,10 @@
       state.declaredRank = declared;
       state.passCount = 0;
       state.lastActorId = currentUser.id;
+      state.challengeUntil = now + CHALLENGE_DURATION_MS;
+      state.turnDeadline = now + CHALLENGE_DURATION_MS + TURN_DURATION_MS;
       state.lastPlay = {
-        playId: Date.now(),
+        playId: now,
         playerId: currentUser.id,
         playerName: currentName,
         cards: played,
@@ -1174,6 +1317,7 @@
     try {
       const state = cloneObj(prevState);
       state.rev = prevRev + 1;
+      state.challengeUntil = 0;
 
       if (state.pendingWinner) {
         const acc = Array.isArray(state.pendingWinner.acceptedBy) ? [...state.pendingWinner.acceptedBy] : [];
@@ -1184,6 +1328,7 @@
         if (acc.length >= need) {
           state.winner = state.pendingWinner.playerName;
           state.pendingWinner = null;
+          state.turnDeadline = 0;
           state.eventType = 'win';
           state.lastAction = `All opponents accepted — ${state.winner} wins!`;
         } else {
@@ -1194,6 +1339,7 @@
         state.passCount = Number(state.passCount || 0) + 1;
         state.lastActorId = currentUser.id;
         const target = Math.max(1, players.length - 1);
+        state.turnDeadline = Date.now() + TURN_DURATION_MS;
 
         if (state.passCount >= target) {
           const clearedCount = Array.isArray(state.pile) ? state.pile.length : 0;
@@ -1230,6 +1376,12 @@
     const prevState = getState();
     if (prevState.winner || !prevState.lastPlay || prevState.lastPlay.playerId === currentUser.id) return;
 
+    if (!isChallengeWindowOpen(prevState)) {
+      showBanner('Challenge window closed (12s limit).', 'warn', 2200);
+      updateControlsUI();
+      return;
+    }
+
     isBusy = true;
     try {
       const players = getPlayers();
@@ -1242,6 +1394,7 @@
 
       state.rev = prevRev + 1;
       state.lastActorId = currentUser.id;
+      state.challengeUntil = 0;
 
       let loserId;
       let text;
@@ -1254,12 +1407,14 @@
         state.eventType = 'bluff';
         const callerIdx = players.findIndex((p) => p.id === currentUser.id);
         state.turnIndex = callerIdx >= 0 ? callerIdx : 0;
+        state.turnDeadline = Date.now() + TURN_DURATION_MS;
       } else {
         loserId = currentUser.id;
         text = `${playerName} told the truth (${declaredRank})! ${currentName} takes all ${pile.length} card${pile.length === 1 ? '' : 's'}!`;
         if (state.pendingWinner && state.pendingWinner.playerId === playerId) {
           state.winner = playerName;
           state.pendingWinner = null;
+          state.turnDeadline = 0;
           state.eventType = 'win';
           state.lastAction = `✅ Honest final play! ${playerName} wins the game!`;
         } else {
@@ -1267,6 +1422,7 @@
           state.lastAction = `❌ Wrong call! ${text}`;
           const honestIdx = players.findIndex((p) => p.id === playerId);
           state.turnIndex = honestIdx >= 0 ? honestIdx : 0;
+          state.turnDeadline = Date.now() + TURN_DURATION_MS;
         }
       }
 
@@ -1300,6 +1456,7 @@
   }
 
   function cleanupLocalRoom() {
+    stopGameTimer();
     clearRevealTimers();
     closeRevealModal();
     const c = Cards();
@@ -1346,6 +1503,7 @@
             st.clearedCount = Number(st.clearedCount || 0) + leftHand.length;
             st.rev = Number(st.rev || 0) + 1;
             st.passCount = 0;
+            st.challengeUntil = 0;
 
             if (st.lastPlay?.playerId === leavingUserId) {
               st.lastPlay = null;
@@ -1360,6 +1518,7 @@
                 if (st.pendingWinner.acceptedBy.length >= Math.max(1, remainingPlayers.length - 1)) {
                   st.winner = st.pendingWinner.playerName;
                   st.pendingWinner = null;
+                  st.turnDeadline = 0;
                   st.eventType = 'win';
                   st.lastAction = `${leavingName} left — ${st.winner} wins!`;
                 }
@@ -1369,6 +1528,7 @@
             if (!st.winner) {
               if (remainingPlayers.length === 1) {
                 st.winner = remainingPlayers[0].name;
+                st.turnDeadline = 0;
                 st.eventType = 'win';
                 st.lastAction = `${leavingName} left. ${remainingPlayers[0].name} wins by forfeit!`;
               } else {
@@ -1376,6 +1536,7 @@
                 let nextTurn = prevTurn;
                 if (leftIdx >= 0 && leftIdx < prevTurn) nextTurn = prevTurn - 1;
                 st.turnIndex = nextTurn % remainingPlayers.length;
+                st.turnDeadline = Date.now() + TURN_DURATION_MS;
                 st.eventType = 'clear';
                 st.lastAction = `${leavingName} left the table.`;
               }
@@ -1604,6 +1765,7 @@
     const signOutBtn = $('signOutBtn');
     if (signOutBtn) {
       signOutBtn.addEventListener('click', async () => {
+        stopGameTimer();
         const a = Audio();
         if (a && typeof a.stopMusic === 'function') a.stopMusic();
         const c = Cards();
