@@ -9,6 +9,62 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="bluff-base.css?v=1">
 <link rel="stylesheet" href="bluff-holo.css?v=1">
+<style>
+.timer-wrap{
+ margin-top:8px;
+ width:min(240px,82%);
+ background:rgba(15,23,42,.62);
+ border:1px solid rgba(255,255,255,.18);
+ border-radius:999px;
+ padding:3px 7px;
+ display:flex;
+ align-items:center;
+ gap:8px;
+ font-size:11px;
+ font-weight:800;
+ color:#fff;
+ box-shadow:0 4px 12px rgba(0,0,0,.28);
+}
+.timer-wrap.hidden{display:none!important}
+.timer-label{
+ min-width:56px;
+ text-align:left;
+ font-variant-numeric:tabular-nums;
+ white-space:nowrap;
+}
+.timer-track{
+ flex:1;
+ height:6px;
+ background:rgba(255,255,255,.18);
+ border-radius:999px;
+ overflow:hidden;
+}
+.timer-bar{
+ height:100%;
+ width:100%;
+ background:linear-gradient(90deg,#10b981,#f59e0b);
+ transition:width .25s linear,background .2s ease;
+}
+.timer-wrap.urgent{
+ border-color:rgba(239,68,68,.65);
+ background:rgba(127,29,29,.72);
+ animation:timerPulse .6s ease-in-out infinite alternate;
+}
+.timer-wrap.urgent .timer-bar{
+ background:linear-gradient(90deg,#ef4444,#f87171);
+}
+.timer-wrap.challenge{
+ border-color:rgba(250,204,21,.65);
+ background:rgba(113,63,18,.72);
+}
+.timer-wrap.challenge .timer-bar{
+ background:linear-gradient(90deg,#facc15,#f97316);
+}
+@keyframes timerPulse{
+ from{transform:scale(1)}
+ to{transform:scale(1.03)}
+}
+</style>
 </head>
 <body>
 <canvas id="fxCanvas"></canvas>
@@ -97,15 +153,15 @@
   </div>
 
   <div id="waitingPlayers" class="player-list"></div>
-<div id="inviteFriendsBox" style="margin:0 0 16px;padding:12px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(52,211,153,.32)">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;font-weight:800;color:#6ee7b7">
+  <div id="inviteFriendsBox" style="margin:0 0 16px;padding:12px;border-radius:14px;background:rgba(16,185,129,.08);border:1px solid rgba(52,211,153,.32)">
+   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12.5px;font-weight:800;color:#6ee7b7">
     <span>🟢 Invite Online Friends</span>
     <span id="waitingOnlineCount" style="font-size:11px;color:#a7f3d0">0 online</span>
-  </div>
-  <div id="inviteFriendsList" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#94a3b8">
+   </div>
+   <div id="inviteFriendsList" style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:#94a3b8">
     No friends online right now.
+   </div>
   </div>
-</div>
 
   <div class="waiting-actions">
    <button type="button" id="startGameBtn" class="btn btn-primary btn-grow-2">🚀 Start Game</button>
@@ -145,6 +201,14 @@
        <div class="pile-meta" id="pileInfo">Pile is empty — play any rank!</div>
        <div id="pileStack" class="pile-stack-3d"></div>
        <div id="lastActionPill" class="last-action-pill">Ready to play</div>
+
+       <!-- Turn (25s) & Challenge (12s) Countdown Bar -->
+       <div id="turnTimerWrap" class="timer-wrap hidden">
+        <span id="turnTimerLabel" class="timer-label">25s</span>
+        <div class="timer-track">
+         <div id="turnTimerBar" class="timer-bar"></div>
+        </div>
+       </div>
       </div>
 
       <div class="hand-wrap">
@@ -187,7 +251,8 @@
    <li><b>Objective:</b> Be the first player to discard all of your cards.</li>
    <li><b>The Deal:</b> Shuffled via Fisher-Yates and dealt evenly. Any leftover cards start face down in the center pile. For 6+ players, 2 decks (104 cards) are used automatically.</li>
    <li><b>Playing:</b> Place 1 or more cards face down and claim their rank. You may tell the truth or bluff. Players after you follow the same declared rank until a bluff is called or everyone else passes.</li>
-   <li><b>Calling Bluff:</b> Anyone can tap <b>Bluff!</b> immediately after a play. If the player lied, they pick up the entire pile. If honest, the caller picks up the pile instead.</li>
+   <li><b>Calling Bluff:</b> Anyone can tap <b>Bluff!</b> within the 12-second challenge window immediately after a play. If the player lied, they pick up the entire pile. If honest, the caller picks up the pile instead.</li>
+   <li><b>Turn Timer:</b> Each player has 25 seconds to play or pass before the turn auto-passes.</li>
    <li><b>Final Card:</b> When someone plays their last card, opponents must either call <b>Bluff!</b> or <b>Accept Win</b>.</li>
    <li><b>Round Clear:</b> When all other players pass back to the last player who played, the center pile clears and that player leads a fresh round with any rank.</li>
   </ul>
