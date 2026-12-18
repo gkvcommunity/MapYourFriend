@@ -1,0 +1,765 @@
+/* ==========================================================================
+   BLUFF 3D ULTRA — bluff-holo.css
+   Pokémon TCG-Style Holographic Foil Shaders, Rarity Tiers & 3D Flip System
+   ========================================================================== */
+
+:root {
+  /* High-Res Micro-Textures (SVG Data URIs) */
+  --tcg-linen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M0 0h6v1H0zM0 0v6h1V0z' fill='%2394a3b8' fill-opacity='0.09'/%3E%3Cpath d='M0 3h6v0.5H0zM3 0v6h0.5V0z' fill='%23ffffff' fill-opacity='0.06'/%3E%3C/svg%3E");
+  --tcg-etched: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M-6 6L6 -6M0 12L12 0M0 24L24 0M12 24L24 12M18 30L30 18' stroke='%23ffffff' stroke-opacity='0.22' stroke-width='0.9'/%3E%3Cpath d='M0 12L12 24M0 0L24 24M12 0L24 12' stroke='%23d4af37' stroke-opacity='0.14' stroke-width='0.6'/%3E%3C/svg%3E");
+  --tcg-guilloche: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='16' fill='none' stroke='%23b45309' stroke-opacity='0.14' stroke-width='0.8'/%3E%3Ccircle cx='18' cy='18' r='11' fill='none' stroke='%23fef08a' stroke-opacity='0.28' stroke-width='0.7'/%3E%3Ccircle cx='0' cy='0' r='14' fill='none' stroke='%23b45309' stroke-opacity='0.1' stroke-width='0.7'/%3E%3Ccircle cx='36' cy='0' r='14' fill='none' stroke='%23b45309' stroke-opacity='0.1' stroke-width='0.7'/%3E%3Ccircle cx='0' cy='36' r='14' fill='none' stroke='%23b45309' stroke-opacity='0.1' stroke-width='0.7'/%3E%3Ccircle cx='36' cy='36' r='14' fill='none' stroke='%23b45309' stroke-opacity='0.1' stroke-width='0.7'/%3E%3C/svg%3E");
+  --tcg-cosmos: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Ccircle cx='11' cy='14' r='1.5' fill='%23ffffff' fill-opacity='0.95'/%3E%3Ccircle cx='36' cy='9' r='1.1' fill='%23fef08a' fill-opacity='0.9'/%3E%3Ccircle cx='66' cy='20' r='1.8' fill='%23a5f3fc' fill-opacity='0.9'/%3E%3Ccircle cx='22' cy='42' r='1.3' fill='%23fbcfe8' fill-opacity='0.85'/%3E%3Ccircle cx='50' cy='46' r='1.6' fill='%23ffffff' fill-opacity='0.9'/%3E%3Ccircle cx='72' cy='60' r='1.2' fill='%23fef08a' fill-opacity='0.9'/%3E%3Ccircle cx='12' cy='68' r='1.4' fill='%23c4b5fd' fill-opacity='0.9'/%3E%3Ccircle cx='40' cy='72' r='1.0' fill='%23ffffff' fill-opacity='0.8'/%3E%3Cpath d='M58 10l1.1 3.1L62 14.2l-2.9 1.1L58 18.4l-1.1-3.1L54 14.2l2.9-1.1z' fill='%23ffffff' fill-opacity='0.95'/%3E%3Cpath d='M26 24l0.9 2.5L29.4 27.4l-2.5 0.9L26 30.8l-0.9-2.5L22.6 27.4l2.5-0.9z' fill='%23fef08a' fill-opacity='0.9'/%3E%3Cpath d='M62 40l1.0 2.7L65.7 43.7l-2.7 1.0L62 47.4l-1.0-2.7L58.3 43.7l2.7-1.0z' fill='%23ffffff' fill-opacity='0.9'/%3E%3Cpath d='M18 54l0.8 2.1L20.9 56.9l-2.1 0.8L18 59.8l-0.8-2.1L15.1 56.9l2.1-0.8z' fill='%23a5f3fc' fill-opacity='0.85'/%3E%3C/svg%3E");
+  --tcg-glitter-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ccircle cx='5' cy='8' r='0.75' fill='%23fff'/%3E%3Ccircle cx='21' cy='4' r='0.6' fill='%23fef08a'/%3E%3Ccircle cx='39' cy='12' r='0.8' fill='%23fff'/%3E%3Ccircle cx='14' cy='28' r='0.7' fill='%23a5f3fc'/%3E%3Ccircle cx='32' cy='30' r='0.65' fill='%23fbcfe8'/%3E%3Ccircle cx='44' cy='42' r='0.75' fill='%23fff'/%3E%3Ccircle cx='8' cy='40' r='0.7' fill='%23fef08a'/%3E%3Ccircle cx='26' cy='18' r='0.55' fill='%23fff'/%3E%3C/svg%3E");
+
+  /* Hand Fan Lift Values (calibrated to avoid clipping inside .hand-area) */
+  --fan-overlap: -12px;
+  --lift-scrub: -16px;
+  --lift-selected: -23px;
+}
+
+/* ==========================================================================
+   CURVED HAND SLOT (Separates fan layout from card 3D tilt to stop jitter)
+   ========================================================================== */
+.tcg-slot {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: var(--fan-overlap);
+  transform-origin: 50% 110%;
+  transform: translate3d(0, var(--ay, 0px), 0) rotate(var(--ar, 0deg));
+  z-index: var(--az, 1);
+  will-change: transform;
+  transition: transform 0.16s cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+
+.tcg-slot:first-child {
+  margin-left: 0;
+}
+
+.tcg-slot:hover,
+.tcg-slot.scrub-hot {
+  transform: translate3d(0, calc(var(--ay, 0px) + var(--lift-scrub)), 18px) rotate(0deg) scale(1.065);
+  z-index: 48;
+}
+
+.tcg-slot.selected {
+  transform: translate3d(0, var(--lift-selected), 28px) rotate(0deg) scale(1.09);
+  z-index: 58;
+}
+
+.tcg-slot.selected:hover,
+.tcg-slot.selected.scrub-hot {
+  transform: translate3d(0, calc(var(--lift-selected) - 2px), 34px) rotate(0deg) scale(1.1);
+  z-index: 62;
+}
+
+/* Subtle selection glow ring underneath selected slot */
+.tcg-slot.selected::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 13px;
+  background: radial-gradient(circle at 50% 50%, rgba(253, 224, 71, 0.38) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ==========================================================================
+   BASE POKÉMON TCG-STYLE 3D CARD SHELL
+   ========================================================================== */
+.tcg-card {
+  /* Dynamic interactive tilt/light coordinates updated via JS/Gyro */
+  --mx: 50%;
+  --my: 50%;
+  --bx: 50%;
+  --by: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+  --hyp: 0.36;
+
+  position: relative;
+  width: 72px;
+  height: 104px;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-style: preserve-3d;
+  transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry));
+  will-change: transform;
+  transition: transform 0.16s ease-out, box-shadow 0.16s ease;
+
+  /* Physical laminated cardstock edge thickness */
+  box-shadow:
+    0 1px 0 #e2e8f0,
+    0 2.2px 0 #94a3b8,
+    0 3.8px 0 #475569,
+    0 12px 24px rgba(0, 0, 0, 0.66);
+}
+
+.tcg-card.tilting {
+  transition: none;
+}
+
+.tcg-slot.selected .tcg-card {
+  box-shadow:
+    0 0 0 2.4px #fef08a,
+    0 0 20px rgba(251, 191, 36, 0.72),
+    0 2.5px 0 #f59e0b,
+    0 4.5px 0 #92400e,
+    0 16px 28px rgba(0, 0, 0, 0.8);
+}
+
+.tcg-card.rarity-secret {
+  box-shadow:
+    0 1px 0 #fef08a,
+    0 2.5px 0 #d4af37,
+    0 4.2px 0 #78350f,
+    0 0 14px rgba(251, 191, 36, 0.25),
+    0 12px 24px rgba(0, 0, 0, 0.68);
+}
+
+.tcg-card.rarity-ultra {
+  box-shadow:
+    0 1px 0 #f3e8c8,
+    0 2.4px 0 #b45309,
+    0 4px 0 #5b320b,
+    0 12px 24px rgba(0, 0, 0, 0.66);
+}
+
+/* ---------- Card Face Substrate ---------- */
+.tcg-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2.3px solid #e2e8f0;
+  background: linear-gradient(155deg, #fffefb 0%, #f1f5f9 58%, #d8e1ec 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+/* Suit Ink Colors */
+.tcg-card.red .tcg-face {
+  color: #b91c1c;
+}
+
+.tcg-card.black .tcg-face {
+  color: #0f172a;
+}
+
+/* Rarity Borders & Cardstock Backgrounds */
+.tcg-card.rarity-holo .tcg-face {
+  border-color: #dbe4ef;
+  background: linear-gradient(152deg, #ffffff 0%, #f1f5f9 54%, #dbe4f0 100%);
+}
+
+.tcg-card.rarity-ultra .tcg-face {
+  border-color: #d4af37;
+  background:
+    radial-gradient(circle at 50% 42%, #fffef8 0%, #f6ebcd 58%, #dec790 100%);
+  box-shadow: inset 0 0 0 1px rgba(254, 240, 138, 0.72), inset 0 0 10px rgba(180, 83, 9, 0.16);
+}
+
+.tcg-card.rarity-secret .tcg-face {
+  border-color: #fde047;
+  background:
+    radial-gradient(circle at 50% 38%, #fffef0 0%, #fde68a 42%, #f5c84b 78%, #d99116 100%);
+  box-shadow: inset 0 0 0 1.2px rgba(255, 255, 255, 0.85), inset 0 0 14px rgba(161, 98, 7, 0.3);
+}
+
+/* ---------- Micro-Linen & Embossed Texture Layers ---------- */
+.tcg-linen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--tcg-linen);
+  z-index: 1;
+}
+
+.tcg-texture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+}
+
+.tcg-card.rarity-ultra .tcg-texture {
+  opacity: 0.45;
+  background-image: var(--tcg-etched);
+  background-size: 24px 24px;
+}
+
+.tcg-card.rarity-secret .tcg-texture {
+  opacity: 0.72;
+  background-image: var(--tcg-guilloche), var(--tcg-etched);
+  background-size: 36px 36px, 24px 24px;
+}
+
+/* Inner Beveled Foil Frame */
+.tcg-frame {
+  position: absolute;
+  inset: 3px;
+  border-radius: 6.5px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tcg-card.rarity-ultra .tcg-frame {
+  border: 1.3px solid rgba(180, 83, 9, 0.56);
+  box-shadow: inset 0 0 0 1px rgba(254, 240, 138, 0.65);
+}
+
+.tcg-card.rarity-secret .tcg-frame {
+  border: 1.6px solid rgba(146, 64, 14, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.72), inset 0 0 8px rgba(180, 83, 9, 0.25);
+}
+
+/* Soft Sunburst Foil Cone (Aces & Royals) */
+.tcg-sunburst {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 255, 255, 0.26) 0deg 8deg,
+    transparent 8deg 20deg
+  );
+  mix-blend-mode: overlay;
+}
+
+.tcg-card.rarity-ultra .tcg-sunburst {
+  opacity: 0.32;
+  animation: sunburstSpin 28s linear infinite;
+}
+
+.tcg-card.rarity-secret .tcg-sunburst {
+  opacity: 0.46;
+  animation: sunburstSpin 20s linear infinite;
+}
+
+@keyframes sunburstSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Primary Prismatic Rainbow Holofoil Layer ---------- */
+.tcg-holo {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  z-index: 5;
+  background-image: repeating-linear-gradient(
+    118deg,
+    rgba(255, 0, 128, 0.9) 0%,
+    rgba(255, 165, 0, 0.88) 11%,
+    rgba(255, 240, 60, 0.9) 22%,
+    rgba(0, 255, 178, 0.88) 33%,
+    rgba(56, 189, 248, 0.9) 44%,
+    rgba(139, 92, 246, 0.9) 55%,
+    rgba(244, 114, 182, 0.88) 66%,
+    rgba(255, 0, 128, 0.9) 77%
+  );
+  background-size: 270% 270%;
+  background-position: var(--bx) var(--by);
+  filter: brightness(0.92) contrast(1.42) saturate(1.28);
+  will-change: background-position, opacity;
+}
+
+.tcg-card.rarity-holo .tcg-holo {
+  opacity: calc(0.14 + var(--hyp) * 0.28);
+}
+
+.tcg-card.rarity-ultra .tcg-holo {
+  opacity: calc(0.28 + var(--hyp) * 0.36);
+  animation: holoBreath 4.4s ease-in-out infinite alternate;
+}
+
+.tcg-card.rarity-secret .tcg-holo {
+  opacity: calc(0.36 + var(--hyp) * 0.42);
+  animation: holoBreath 3.3s ease-in-out infinite alternate;
+}
+
+@keyframes holoBreath {
+  0% { background-position: 14% 18%; }
+  100% { background-position: 86% 82%; }
+}
+
+/* Secondary Cross-Hatched Interference Foil (Ultra & Secret Rare) */
+.tcg-holo-cross {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  z-index: 6;
+  background-image: repeating-linear-gradient(
+    -38deg,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0.38) 2px,
+    rgba(255, 215, 0, 0.25) 4px,
+    rgba(0, 255, 210, 0.22) 6px,
+    rgba(255, 255, 255, 0) 10px
+  );
+  background-size: 160% 160%;
+  background-position: calc(100% - var(--bx)) calc(100% - var(--by));
+}
+
+.tcg-card.rarity-ultra .tcg-holo-cross {
+  opacity: calc(0.35 + var(--hyp) * 0.4);
+}
+
+.tcg-card.rarity-secret .tcg-holo-cross {
+  opacity: calc(0.5 + var(--hyp) * 0.45);
+}
+
+/* ---------- Cosmos Glitter & Twinkling Starfield Layer ---------- */
+.tcg-sparkle {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  z-index: 7;
+  background-image: var(--tcg-cosmos), var(--tcg-glitter-fine);
+  background-size: 74px 74px, 46px 46px;
+  background-position:
+    calc(var(--bx) * 0.65) calc(var(--by) * 0.65),
+    calc(var(--bx) * -0.45) calc(var(--by) * -0.45);
+  opacity: 0;
+  will-change: opacity, filter;
+}
+
+.tcg-card.rarity-holo .tcg-sparkle {
+  opacity: calc(0.14 + var(--hyp) * 0.26);
+}
+
+.tcg-card.rarity-ultra .tcg-sparkle {
+  opacity: calc(0.36 + var(--hyp) * 0.48);
+  animation: sparkleFlicker 2.7s ease-in-out infinite;
+}
+
+.tcg-card.rarity-secret .tcg-sparkle {
+  opacity: calc(0.48 + var(--hyp) * 0.5);
+  animation: sparkleFlicker 1.95s ease-in-out infinite;
+}
+
+@keyframes sparkleFlicker {
+  0%, 100% { filter: brightness(0.95) saturate(1.1); }
+  45% { filter: brightness(1.42) saturate(1.35); }
+  65% { filter: brightness(1.08) saturate(1.15); }
+}
+
+/* ---------- Specular Spotlight Glare & Gloss Streak ---------- */
+.tcg-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 8;
+  mix-blend-mode: overlay;
+  background:
+    radial-gradient(
+      farthest-corner circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(255, 255, 255, 0.28) 22%,
+      rgba(0, 0, 0, 0.16) 86%
+    );
+  opacity: calc(0.44 + var(--hyp) * 0.5);
+}
+
+.tcg-rim-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 9;
+  background: linear-gradient(
+    125deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    transparent 24%,
+    transparent 76%,
+    rgba(254, 240, 138, 0.34) 100%
+  );
+  opacity: calc(0.32 + var(--hyp) * 0.55);
+}
+
+/* ==========================================================================
+   CARD INTERIOR TYPOGRAPHY, PIPS, ACE MEDALLIONS & ROYAL BOXES
+   ========================================================================== */
+.c-corner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.92;
+  font-weight: 800;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.c-corner.tl { top: 4.5px; left: 4.5px; }
+.c-corner.br { bottom: 4.5px; right: 4.5px; transform: rotate(180deg); }
+.c-rank { font-size: 12px; letter-spacing: -0.04em; }
+.c-suit { font-size: 9.5px; margin-top: 1px; }
+
+/* Standard Pip Layouts (2–10) */
+.pip-field {
+  position: absolute;
+  inset: 13px 13px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pip {
+  position: absolute;
+  font-size: 12px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0.7px 0 rgba(255, 255, 255, 0.85));
+}
+
+.pip.inv {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+
+/* Secret-Rare Ace Medallion */
+.ace-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.ace-ring {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.8px solid rgba(146, 64, 14, 0.65);
+  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.78) 0%, rgba(254, 240, 138, 0.52) 48%, rgba(217, 119, 6, 0.25) 100%);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.48), inset 0 0 0 2.5px rgba(255, 255, 255, 0.58);
+}
+
+.ace-ring-inner {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px dashed rgba(146, 64, 14, 0.45);
+}
+
+.ace-symbol {
+  position: relative;
+  font-size: 33px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+
+/* Royal Holo Court Box (J / Q / K) */
+.royal-box {
+  position: absolute;
+  inset: 14px 10px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  pointer-events: none;
+  z-index: 3;
+  border: 1.3px solid rgba(180, 83, 9, 0.6);
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.92) 0%, rgba(254, 243, 199, 0.52) 62%, rgba(217, 119, 6, 0.16) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 2px 6px rgba(120, 53, 15, 0.16);
+}
+
+.royal-svg {
+  width: 32px;
+  height: 27px;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.2));
+}
+
+.royal-letter {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.royal-title {
+  font-size: 4.4px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+/* Rarity Stamp Pill */
+.tcg-rarity-tag {
+  position: absolute;
+  bottom: 2.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 4.5px;
+  border-radius: 4px;
+  font-size: 5px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  white-space: nowrap;
+  z-index: 4;
+  pointer-events: none;
+  color: #78350f;
+  background: linear-gradient(90deg, rgba(254, 240, 138, 0.95), rgba(253, 224, 71, 0.9));
+  border: 0.6px solid rgba(161, 98, 7, 0.5);
+}
+
+.tcg-card.rarity-secret .tcg-rarity-tag {
+  color: #451a03;
+  background: linear-gradient(90deg, #fffbeb, #fde047, #fffbeb);
+  box-shadow: 0 0 6px rgba(253, 224, 71, 0.6);
+}
+
+/* ==========================================================================
+   LOBBY FLOATING SHOWCASE CARDS
+   ========================================================================== */
+.tcg-card.mini-demo {
+  width: 82px;
+  height: 118px;
+  pointer-events: none;
+  animation: demoFloat 4.4s ease-in-out infinite;
+}
+
+.tcg-card.mini-demo:nth-child(2) { animation-delay: -1.4s; }
+.tcg-card.mini-demo:nth-child(3) { animation-delay: -2.8s; }
+
+@keyframes demoFloat {
+  0%, 100% {
+    --bx: 24%;
+    --by: 24%;
+    --mx: 30%;
+    --my: 26%;
+    transform: perspective(600px) rotateX(10deg) rotateY(-16deg) translateY(0);
+  }
+  50% {
+    --bx: 78%;
+    --by: 76%;
+    --mx: 72%;
+    --my: 70%;
+    transform: perspective(600px) rotateX(-8deg) rotateY(16deg) translateY(-9px);
+  }
+}
+
+/* ==========================================================================
+   FULL-SCREEN 3D CARD INSPECTOR (With 3D Flip Back Face)
+   ========================================================================== */
+.inspect-flipper {
+  position: relative;
+  width: 236px;
+  height: 336px;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.inspect-flipper.flipped {
+  transform: rotateY(180deg);
+}
+
+.inspect-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 19px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.inspect-back {
+  transform: rotateY(180deg);
+  display: grid;
+  place-items: center;
+  border: 7px solid #f8fafc;
+  border-radius: 19px;
+  background-image: var(--card-back-svg);
+  background-size: 28px 28px;
+  box-shadow:
+    inset 0 0 0 5px rgba(12, 31, 79, 0.94),
+    inset 0 0 0 8px rgba(229, 190, 83, 0.88),
+    0 28px 60px rgba(0, 0, 0, 0.88);
+}
+
+.inspect-back-emblem {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 46px;
+  color: #fde047;
+  text-shadow: 0 0 22px rgba(253, 224, 71, 0.72);
+  background: radial-gradient(circle at 35% 30%, #2563eb 0%, #09173b 78%);
+  border: 3.5px solid #e5be53;
+  box-shadow: 0 0 34px rgba(251, 191, 36, 0.42), inset 0 0 18px rgba(254, 240, 138, 0.2);
+}
+
+.tcg-card.showcase {
+  width: 236px;
+  height: 336px;
+  border-radius: 19px;
+  box-shadow:
+    0 2px 0 #fef08a,
+    0 4.5px 0 #d4af37,
+    0 7.5px 0 #78350f,
+    0 30px 64px rgba(0, 0, 0, 0.88);
+}
+
+.tcg-card.showcase .tcg-face { border-radius: 19px; border-width: 7px; }
+.tcg-card.showcase .tcg-frame { inset: 9px; border-radius: 12px; border-width: 2.2px; }
+.tcg-card.showcase .tcg-holo,
+.tcg-card.showcase .tcg-holo-cross,
+.tcg-card.showcase .tcg-sparkle,
+.tcg-card.showcase .tcg-glare,
+.tcg-card.showcase .tcg-rim-flash { border-radius: 12px; }
+.tcg-card.showcase .c-corner.tl { top: 13px; left: 15px; }
+.tcg-card.showcase .c-corner.br { bottom: 13px; right: 15px; }
+.tcg-card.showcase .c-rank { font-size: 36px; }
+.tcg-card.showcase .c-suit { font-size: 27px; margin-top: 2px; }
+.tcg-card.showcase .pip-field { inset: 40px 42px; }
+.tcg-card.showcase .pip { font-size: 36px; }
+.tcg-card.showcase .ace-ring { width: 146px; height: 146px; border-width: 3.5px; }
+.tcg-card.showcase .ace-ring-inner { width: 118px; height: 118px; border-width: 2px; }
+.tcg-card.showcase .ace-symbol { font-size: 102px; }
+.tcg-card.showcase .royal-box { inset: 44px 30px; border-radius: 14px; border-width: 2.6px; gap: 4px; }
+.tcg-card.showcase .royal-svg { width: 104px; height: 88px; }
+.tcg-card.showcase .royal-letter { font-size: 52px; }
+.tcg-card.showcase .royal-title { font-size: 10px; }
+.tcg-card.showcase .tcg-rarity-tag { font-size: 10px; bottom: 10px; padding: 2.5px 10px; border-radius: 8px; }
+
+/* ==========================================================================
+   3D FLIP BLUFF REVEAL CARDS
+   ========================================================================== */
+.flip-card {
+  width: 78px;
+  height: 112px;
+  perspective: 800px;
+}
+
+.flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+  transition: transform 0.58s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+.flip-card.flipped .flip-inner {
+  transform: rotateY(0deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-front .tcg-card {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  cursor: default;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+  display: grid;
+  place-items: center;
+  color: #fde047;
+  font-size: 22px;
+  text-shadow: 0 0 12px rgba(253, 224, 71, 0.65);
+  background: var(--card-back-svg);
+  background-size: 20px 20px;
+  border: 2.5px solid #f8fafc;
+  box-shadow:
+    inset 0 0 0 3px rgba(12, 31, 79, 0.92),
+    inset 0 0 0 5px rgba(229, 190, 83, 0.85),
+    0 10px 20px rgba(0, 0, 0, 0.68);
+}
+
+/* ==========================================================================
+   BALANCED QUALITY FALLBACK (Only active if user toggles off ULTRA)
+   ========================================================================== */
+body.quality-balanced .tcg-sunburst,
+body.quality-balanced .tcg-holo-cross,
+body.quality-balanced .tcg-rim-flash {
+  display: none;
+}
+
+body.quality-balanced .tcg-holo,
+body.quality-balanced .tcg-sparkle {
+  animation: none;
+}
+
+/* ==========================================================================
+   MOBILE TUNING
+   ========================================================================== */
+@media (max-width: 720px) {
+  :root {
+    --fan-overlap: -10px;
+    --lift-scrub: -14px;
+    --lift-selected: -20px;
+  }
+
+  .tcg-card {
+    width: 64px;
+    height: 92px;
+    border-radius: 9px;
+  }
+
+  .tcg-face { border-radius: 9px; border-width: 2px; }
+  .c-rank { font-size: 11px; }
+  .c-suit { font-size: 8.5px; }
+  .pip-field { inset: 11px 11px; }
+  .pip { font-size: 10.5px; }
+  .ace-ring { width: 40px; height: 40px; }
+  .ace-ring-inner { width: 32px; height: 32px; }
+  .ace-symbol { font-size: 28px; }
+  .royal-box { inset: 12px 8px; }
+  .royal-svg { width: 25px; height: 21px; }
+  .royal-letter { font-size: 14.5px; }
+  .royal-title { display: none; }
+  .tcg-rarity-tag { font-size: 4.5px; bottom: 2px; padding: 0.5px 3.5px; }
+
+  .inspect-flipper,
+  .tcg-card.showcase {
+    width: 214px;
+    height: 304px;
+  }
+
+  .flip-card {
+    width: 70px;
+    height: 100px;
+  }
+}
+
+@media (max-height: 670px) {
+  :root {
+    --lift-selected: -16px;
+  }
+
+  .tcg-card {
+    width: 58px;
+    height: 84px;
+  }
+}
