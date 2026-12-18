@@ -974,7 +974,7 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  filter:brightness(1.06);
 }
 
-/* Subtle, Unobtrusive Sound Effects Mute Button */
+/* Subtle, Unobtrusive Sound Effects & Music Mute Button */
 .sfx-fab{
  position:fixed;
  right:10px;
@@ -1212,8 +1212,8 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  </div>
 </div>
 
-<!-- Subtle, Small Mute/Unmute Toggle for Map Sound Effects -->
-<button type="button" id="sfxToggleBtn" class="sfx-fab" aria-label="Toggle map sound effects" title="Mute / unmute map sounds">
+<!-- Subtle, Small Mute/Unmute Toggle for Map Sound Effects & Music -->
+<button type="button" id="sfxToggleBtn" class="sfx-fab" aria-label="Toggle map sounds and music" title="Mute / unmute map sounds & music">
  <span id="sfxIcon">🔊</span>
 </button>
 
@@ -1244,7 +1244,52 @@ const states = {
 };
 
 const $ = id => document.getElementById(id);
-const map = L.map('map').setView([22.8,82.5],4.6);
+
+/* ---------- Smart Touch-Gesture Map Setup (1 finger scrolls page, 2 fingers move/zoom) ---------- */
+const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+const map = L.map('map', {
+ dragging: !isTouchDevice,
+ scrollWheelZoom: false,
+ tap: false
+}).setView([22.8, 82.5], 4.6);
+
+if (isTouchDevice) {
+ const mapEl = map.getContainer();
+ mapEl.style.touchAction = 'pan-y';
+
+ const hint = document.createElement('div');
+ hint.textContent = 'Use 2 fingers to move or zoom map';
+ hint.style.cssText = 'position:absolute;inset:0;z-index:800;display:grid;place-items:center;background:rgba(15,23,42,.42);color:#fff;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s ease;';
+ mapEl.appendChild(hint);
+
+ let hintTimer = null;
+ mapEl.addEventListener('touchstart', (e) => {
+  if (e.touches.length >= 2) {
+   map.dragging.enable();
+   mapEl.style.touchAction = 'none';
+   hint.style.opacity = '0';
+  } else {
+   map.dragging.disable();
+   mapEl.style.touchAction = 'pan-y';
+  }
+ }, { passive: true });
+
+ mapEl.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 1) {
+   clearTimeout(hintTimer);
+   hint.style.opacity = '1';
+   hintTimer = setTimeout(() => { hint.style.opacity = '0'; }, 900);
+  }
+ }, { passive: true });
+
+ mapEl.addEventListener('touchend', (e) => {
+  if (e.touches.length < 2) {
+   map.dragging.disable();
+   mapEl.style.touchAction = 'pan-y';
+  }
+ }, { passive: true });
+}
+
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
  maxZoom:19, attribution:'&copy; OpenStreetMap contributors'
 }).addTo(map);
@@ -2089,7 +2134,7 @@ $('headerSignOut').addEventListener('click', handleSignOut);
  function updateSfxUI() {
   if (!icon || !btn) return;
   icon.textContent = isMuted ? '🔇' : '🔊';
-  btn.title = isMuted ? 'Unmute sound effects' : 'Mute sound effects';
+  btn.title = isMuted ? 'Unmute sound effects & music' : 'Mute sound effects & music';
  }
 
  function getCtx() {
@@ -2099,13 +2144,12 @@ $('headerSignOut').addEventListener('click', handleSignOut);
    if (!AudioCtx) return null;
    sfxCtx = new AudioCtx();
 
-   // Master boost + limiter so sounds are loud & clear on phones without clipping
    const comp = sfxCtx.createDynamicsCompressor();
    comp.threshold.value = -10;
    comp.ratio.value = 6;
 
    masterGain = sfxCtx.createGain();
-   masterGain.gain.value = 0.9; // Overall loudness (0.0 to 1.0)
+   masterGain.gain.value = 0.9;
 
    masterGain.connect(comp);
    comp.connect(sfxCtx.destination);
@@ -2116,7 +2160,6 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   return sfxCtx;
  }
 
- // Warm, crisp tactile click for every button
  function playButtonClick() {
   const ctx = getCtx();
   if (!ctx) return;
@@ -2138,13 +2181,11 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   osc.stop(now + 0.06);
  }
 
- // Layered airy whoosh + pitch chime for zooming
  function playZoomSound(isZoomIn = true) {
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
 
-  // Tonal sweep
   const osc = ctx.createOscillator();
   const oscGain = ctx.createGain();
   osc.type = 'sine';
@@ -2160,7 +2201,6 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   osc.start(now);
   osc.stop(now + 0.16);
 
-  // Airy whoosh texture
   const bufSize = Math.floor(ctx.sampleRate * 0.1);
   const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
   const data = buf.getChannelData(0);
@@ -2186,7 +2226,6 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   noise.start(now);
  }
 
- // Clear muffled paper-slide brush when dragging/panning
  function playPanSound() {
   const nowMs = Date.now();
   if (nowMs - lastPanSound < 150) return;
@@ -2221,7 +2260,6 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   noise.start(now);
  }
 
- // Crisp bubbly double-tone pop when opening a friend's pin
  function playPopSound() {
   const ctx = getCtx();
   if (!ctx) return;
@@ -2243,14 +2281,12 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   osc.stop(now + 0.13);
  }
 
- // Play click on EVERY button, nav link pill, and friend row
  document.addEventListener('pointerdown', (e) => {
   const target = e.target.closest('button, a.nav-pill, .friend, .file-btn');
   if (!target || target.id === 'sfxToggleBtn') return;
   playButtonClick();
  }, { passive: true });
 
- // Mute / Unmute toggle
  if (btn) {
   btn.addEventListener('click', (e) => {
    e.stopPropagation();
@@ -2261,7 +2297,6 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   });
  }
 
- // Hook into Leaflet map events
  let prevZoom = map.getZoom();
  map.on('zoomend', () => {
   const z = map.getZoom();
@@ -2274,6 +2309,109 @@ $('headerSignOut').addEventListener('click', handleSignOut);
  map.on('popupopen', playPopSound);
 
  updateSfxUI();
+})();
+
+/* ---------- Engaging Lo-Fi Background Music (Web Audio API) ---------- */
+(function initEngagingMusic() {
+ const prefKey = 'map_sfx_muted';
+ const btn = $('sfxToggleBtn');
+ let mCtx = null;
+ let mGain = null;
+ let playing = false;
+ let timer = null;
+ let step = 0;
+
+ const progression = [
+  { bass: 130.81, chord: [261.63, 329.63, 392.00, 493.88], melody: [523.25, 659.25, 587.33, 493.88] },
+  { bass: 110.00, chord: [220.00, 261.63, 329.63, 392.00], melody: [440.00, 523.25, 493.88, 392.00] },
+  { bass: 174.61, chord: [261.63, 329.63, 349.23, 440.00], melody: [523.25, 659.25, 698.46, 523.25] },
+  { bass: 196.00, chord: [246.94, 293.66, 392.00, 493.88], melody: [587.33, 493.88, 440.00, 392.00] }
+ ];
+
+ function ensureCtx() {
+  if (!mCtx) {
+   const AudioCtx = window.AudioContext || window.webkitAudioContext;
+   if (!AudioCtx) return false;
+   mCtx = new AudioCtx();
+   const filter = mCtx.createBiquadFilter();
+   filter.type = 'lowpass';
+   filter.frequency.value = 1100;
+
+   mGain = mCtx.createGain();
+   mGain.gain.value = 0.28;
+   filter.connect(mGain);
+   mGain.connect(mCtx.destination);
+   mCtx._filter = filter;
+  }
+  if (mCtx.state === 'suspended') mCtx.resume().catch(() => {});
+  return true;
+ }
+
+ function playNote(freq, start, dur, vol, type = 'triangle') {
+  const osc = mCtx.createOscillator();
+  const g = mCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.linearRampToValueAtTime(vol, start + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+  osc.connect(g);
+  g.connect(mCtx._filter);
+  osc.start(start);
+  osc.stop(start + dur + 0.05);
+ }
+
+ function tick() {
+  if (!playing || localStorage.getItem(prefKey) === 'true') return;
+  const now = mCtx.currentTime;
+  const bar = Math.floor(step / 4) % progression.length;
+  const beat = step % 4;
+  const current = progression[bar];
+
+  if (beat === 0) {
+   playNote(current.bass, now, 1.9, 0.28, 'sine');
+   current.chord.forEach(f => playNote(f, now, 2.1, 0.065, 'triangle'));
+  }
+
+  const melNote = current.melody[beat];
+  if (melNote && (beat !== 2 || Math.random() > 0.25)) {
+   playNote(melNote, now, 0.65, 0.09, 'sine');
+  }
+
+  step++;
+  timer = setTimeout(tick, 620);
+ }
+
+ function startBgMusic() {
+  if (localStorage.getItem(prefKey) === 'true') return;
+  if (!ensureCtx() || playing) return;
+  playing = true;
+  tick();
+ }
+
+ function stopBgMusic() {
+  playing = false;
+  clearTimeout(timer);
+ }
+
+ if (btn) {
+  btn.addEventListener('click', () => {
+   setTimeout(() => {
+    if (localStorage.getItem(prefKey) === 'true') stopBgMusic();
+    else startBgMusic();
+   }, 30);
+  });
+ }
+
+ const unlockMusic = () => {
+  startBgMusic();
+  document.removeEventListener('pointerdown', unlockMusic);
+  document.removeEventListener('keydown', unlockMusic);
+ };
+ document.addEventListener('pointerdown', unlockMusic, { passive: true });
+ document.addEventListener('keydown', unlockMusic);
 })();
 
 start();
