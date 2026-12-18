@@ -2,194 +2,284 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Play Bluff — Map Your Friend</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bluff 3D Pro — Map Your Friend</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
- --bg:#0b1120;
- --surface:#111827;
- --surface-light:#1f2937;
- --border:rgba(255,255,255,.1);
+ --bg:#05080f;
+ --surface:#0c1322;
+ --surface-light:#162033;
+ --border:rgba(255,255,255,.11);
  --text:#f8fafc;
  --muted:#94a3b8;
- --primary:#f59e0b;
- --primary-hover:#d97706;
+ --gold:#f59e0b;
+ --gold-bright:#fde047;
+ --gold-dark:#92400e;
  --blue:#3b82f6;
  --danger:#ef4444;
  --success:#10b981;
- --felt:#0f3d2e;
- --felt-light:#14533e;
+ --felt-core:#177a56;
+ --felt-mid:#0d4d35;
+ --felt-edge:#052217;
+ --wood-a:#7d4c24;
+ --wood-b:#4a2b12;
+ --wood-c:#1f1005;
+ --leather:#141821;
+ --card-back-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2310265c'/%3E%3Cpath d='M8 0 L16 8 L8 16 L0 8 Z' fill='none' stroke='%23d4af37' stroke-opacity='0.35' stroke-width='0.8'/%3E%3Ccircle cx='8' cy='8' r='1.6' fill='%23d4af37' fill-opacity='0.35'/%3E%3C/svg%3E");
+ --felt-noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='80' height='80' filter='url(%23n)' opacity='0.075'/%3E%3C/svg%3E");
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
 body{
- margin:0;
- font:14.5px/1.5 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
- background:radial-gradient(circle at top,#1e293b 0%,var(--bg) 60%);
+ font:14px/1.5 'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+ background:
+  radial-gradient(ellipse 80% 45% at 50% -5%, rgba(251,191,36,.14) 0%, transparent 60%),
+  radial-gradient(circle at 50% 0%, #192642 0%, #070b14 55%, var(--bg) 100%);
  color:var(--text);
  min-height:100vh;
  display:flex;
  flex-direction:column;
 }
 
+/* Header */
 header{
- background:rgba(11,17,32,.92);
- backdrop-filter:blur(12px);
- border-bottom:1px solid var(--border);
- padding:12px 20px;
+ background:rgba(5,8,15,.88);
+ backdrop-filter:blur(14px);
+ -webkit-backdrop-filter:blur(14px);
+ border-bottom:1px solid rgba(251,191,36,.2);
+ padding:9px 14px;
  position:sticky;
  top:0;
- z-index:100;
+ z-index:150;
 }
 .header-inner{
- max-width:1100px;
+ max-width:1140px;
  margin:0 auto;
  display:flex;
  flex-wrap:wrap;
  align-items:center;
  justify-content:space-between;
- gap:10px;
+ gap:8px;
 }
 .brand{
  display:flex;
  align-items:center;
- gap:10px;
+ gap:8px;
  font-weight:800;
- font-size:17px;
+ font-size:16.5px;
  color:#fff;
  text-decoration:none;
+ letter-spacing:-.02em;
+}
+.brand-badge{
+ font-size:9px;
+ font-weight:800;
+ background:linear-gradient(135deg,#fef08a,#d97706);
+ color:#0f172a;
+ padding:2px 7px;
+ border-radius:999px;
+ letter-spacing:.07em;
+ box-shadow:0 0 14px rgba(251,191,36,.35);
 }
 .header-right{
  display:flex;
  align-items:center;
- gap:8px;
+ gap:6px;
  flex-wrap:wrap;
 }
+.sync-pill{
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ font-size:11px;
+ font-weight:700;
+ padding:5px 9px;
+ border-radius:999px;
+ background:rgba(255,255,255,.06);
+ border:1px solid var(--border);
+ color:#cbd5e1;
+}
+.sync-dot{
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ background:#f59e0b;
+ box-shadow:0 0 8px rgba(245,158,11,.7);
+ transition:background .2s,box-shadow .2s;
+}
+.sync-dot.live{
+ background:#10b981;
+ box-shadow:0 0 9px rgba(16,185,129,.9);
+}
 .nav-pill{
- padding:7px 13px;
+ padding:6px 10px;
  border-radius:10px;
- font-size:12.5px;
+ font-size:11.5px;
  font-weight:700;
  text-decoration:none;
  cursor:pointer;
  border:1px solid var(--border);
- background:rgba(255,255,255,.08);
+ background:rgba(255,255,255,.07);
  color:#fff;
  display:inline-flex;
  align-items:center;
- gap:6px;
+ gap:4px;
+ transition:background .14s,border-color .14s,transform .08s;
 }
-.nav-pill:hover{background:rgba(255,255,255,.16)}
-.nav-pill.danger:hover{background:rgba(239,68,68,.25);border-color:rgba(248,113,113,.45);color:#fecaca}
+.nav-pill:hover{background:rgba(255,255,255,.15)}
+.nav-pill:active{transform:scale(.95)}
+.nav-pill.danger:hover{background:rgba(239,68,68,.24);border-color:rgba(248,113,113,.5);color:#fecaca}
+.nav-pill.sound-on{border-color:rgba(16,185,129,.45);color:#6ee7b7}
 
 main{
- max-width:1050px;
+ max-width:1120px;
  width:100%;
- margin:22px auto;
- padding:0 16px 32px;
+ margin:12px auto 18px;
+ padding:0 12px;
  flex:1;
 }
-.card{
- background:var(--surface);
+.panel{
+ background:linear-gradient(180deg,rgba(12,19,34,.96),rgba(7,11,20,.98));
  border:1px solid var(--border);
- border-radius:20px;
- padding:22px;
- box-shadow:0 18px 40px -15px rgba(0,0,0,.5);
+ border-radius:22px;
+ padding:18px;
+ box-shadow:0 24px 60px -15px rgba(0,0,0,.78);
 }
 .hidden{display:none!important}
 
-h2{margin:0 0 6px;font-size:21px;font-weight:800}
-p.sub{margin:0 0 18px;color:var(--muted);font-size:13.5px}
+h2{margin:0 0 5px;font-size:20px;font-weight:800;letter-spacing:-.02em}
+p.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
 
 .status-banner{
- padding:10px 14px;
+ padding:9px 13px;
  border-radius:12px;
- font-size:13px;
+ font-size:12.5px;
  font-weight:600;
- margin-bottom:14px;
- background:rgba(59,130,246,.15);
- border:1px solid rgba(59,130,246,.35);
+ margin-bottom:12px;
+ background:rgba(59,130,246,.16);
+ border:1px solid rgba(59,130,246,.38);
  color:#93c5fd;
 }
-.status-banner.error{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.35);color:#fca5a5}
-.status-banner.success{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.35);color:#6ee7b7}
+.status-banner.error{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.4);color:#fca5a5}
+.status-banner.success{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.4);color:#6ee7b7}
+.status-banner.warn{background:rgba(245,158,11,.18);border-color:rgba(251,191,36,.5);color:#fde047}
 
+/* Lobby */
 .lobby-grid{
  display:grid;
  grid-template-columns:1fr 1fr;
- gap:18px;
+ gap:14px;
 }
 .lobby-box{
- background:var(--surface-light);
- border:1px solid var(--border);
+ background:linear-gradient(145deg,#1a263f,#0f172a);
+ border:1px solid rgba(255,255,255,.1);
  border-radius:16px;
  padding:18px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
 }
-.lobby-box h3{margin:0 0 6px;font-size:16px}
-.lobby-box p{margin:0 0 14px;font-size:13px;color:var(--muted)}
+.lobby-box h3{margin:0 0 5px;font-size:15.5px}
+.lobby-box p{margin:0 0 14px;font-size:12.5px;color:var(--muted)}
 
 input,select{
  width:100%;
  padding:11px 13px;
  border-radius:10px;
  border:1px solid var(--border);
- background:#0f172a;
+ background:#060a12;
  color:#fff;
  font:inherit;
  font-size:14px;
  margin-bottom:10px;
 }
-input:focus,select:focus{outline:none;border-color:var(--primary)}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
 
 button.btn{
  width:100%;
- padding:11px 16px;
- border-radius:11px;
+ padding:11px 14px;
+ border-radius:12px;
  border:0;
  font:inherit;
- font-size:13.5px;
- font-weight:700;
+ font-size:13px;
+ font-weight:800;
  cursor:pointer;
- transition:filter .15s,transform .08s;
+ transition:filter .12s,transform .08s;
+ letter-spacing:.01em;
 }
-button.btn:active{transform:translateY(1px)}
-button.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn-primary{background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a}
-.btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
-.btn-danger{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
-.btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--border)}
+button.btn:active:not(:disabled){transform:translateY(2px)}
+button.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{
+ background:linear-gradient(180deg,#fef08a 0%,#f59e0b 55%,#d97706 100%);
+ color:#0f172a;
+ box-shadow:0 4px 0 var(--gold-dark),0 8px 18px rgba(245,158,11,.28);
+}
+.btn-blue{
+ background:linear-gradient(180deg,#60a5fa 0%,#2563eb 100%);
+ color:#fff;
+ box-shadow:0 4px 0 #1e3a8a,0 8px 18px rgba(59,130,246,.28);
+}
+.btn-danger{
+ background:linear-gradient(180deg,#f87171 0%,#dc2626 100%);
+ color:#fff;
+ box-shadow:0 4px 0 #7f1d1d,0 8px 18px rgba(239,68,68,.28);
+}
+.btn-danger.pulse-call{
+ animation:pulseBluff .95s ease-in-out infinite;
+}
+@keyframes pulseBluff{
+ 0%,100%{box-shadow:0 4px 0 #7f1d1d,0 0 0 0 rgba(239,68,68,.65)}
+ 50%{box-shadow:0 4px 0 #7f1d1d,0 0 22px 6px rgba(239,68,68,.5)}
+}
+.btn-ghost{
+ background:rgba(255,255,255,.09);
+ color:#fff;
+ border:1px solid var(--border);
+ box-shadow:0 3px 0 rgba(0,0,0,.45);
+}
+.btn-success{
+ background:linear-gradient(180deg,#34d399 0%,#059669 100%);
+ color:#022c22;
+ box-shadow:0 4px 0 #064e3b,0 8px 18px rgba(16,185,129,.28);
+}
 
-/* Room Waiting Area */
+/* Waiting Room */
 .room-header{
  display:flex;
  flex-wrap:wrap;
  align-items:center;
  justify-content:space-between;
- gap:12px;
- margin-bottom:16px;
- padding-bottom:14px;
+ gap:10px;
+ margin-bottom:12px;
+ padding-bottom:10px;
  border-bottom:1px solid var(--border);
+}
+.code-group{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
 }
 .room-code-badge{
  display:inline-flex;
  align-items:center;
  gap:8px;
  background:rgba(245,158,11,.15);
- border:1px solid rgba(245,158,11,.4);
- color:#fcd34d;
- padding:7px 14px;
+ border:1px solid rgba(251,191,36,.48);
+ color:#fde047;
+ padding:6px 13px;
  border-radius:12px;
  font-weight:800;
  font-size:18px;
- letter-spacing:2px;
+ letter-spacing:2.5px;
+ font-variant-numeric:tabular-nums;
 }
 .player-list{
  display:grid;
- grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
- gap:10px;
- margin:14px 0 18px;
+ grid-template-columns:repeat(auto-fill,minmax(165px,1fr));
+ gap:9px;
+ margin:12px 0 16px;
 }
 .player-chip{
  background:var(--surface-light);
@@ -199,173 +289,663 @@ button.btn:disabled{opacity:.5;cursor:not-allowed}
  display:flex;
  align-items:center;
  justify-content:space-between;
+ gap:8px;
  font-weight:700;
- font-size:13.5px;
+ font-size:13px;
+}
+.avatar-dot{
+ width:26px;height:26px;border-radius:50%;flex:0 0 26px;
+ background:linear-gradient(135deg,#3b82f6,#1d4ed8);
+ display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff;
+ border:1.5px solid rgba(255,255,255,.35);
 }
 .host-tag{
- font-size:10px;
+ font-size:9.5px;
  text-transform:uppercase;
- background:rgba(245,158,11,.2);
+ background:rgba(245,158,11,.22);
  color:#fcd34d;
  padding:2px 6px;
  border-radius:6px;
+ font-weight:800;
 }
 
-/* Felt Game Table */
-.table-felt{
- background:radial-gradient(circle at center,var(--felt-light) 0%,var(--felt) 100%);
- border:4px solid #3f2e1d;
- border-radius:24px;
- padding:18px;
- box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 18px 40px rgba(0,0,0,.4);
- margin-bottom:16px;
+/* ======== LUXURY 3D CASINO ARENA ======== */
+.game-top-bar{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ margin-bottom:10px;
 }
+.turn-pill{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ font-size:12.5px;
+ font-weight:800;
+ padding:5px 12px;
+ border-radius:999px;
+ background:rgba(15,23,42,.9);
+ border:1px solid rgba(255,255,255,.15);
+ color:#e2e8f0;
+}
+.turn-pill.my-turn{
+ background:linear-gradient(90deg,rgba(16,185,129,.22),rgba(251,191,36,.22));
+ border-color:#34d399;
+ color:#a7f3d0;
+ box-shadow:0 0 18px rgba(16,185,129,.28);
+}
+.turn-pill.win{
+ background:rgba(251,191,36,.22);
+ border-color:#fde047;
+ color:#fef08a;
+}
+
+.stage-3d{
+ position:relative;
+ perspective:1150px;
+ perspective-origin:50% 20%;
+ margin-bottom:12px;
+}
+
+/* Padded outer leather bumper wrapping mahogany rail */
+.table-outer{
+ position:relative;
+ border-radius:48px;
+ padding:9px;
+ background:linear-gradient(160deg,#252b38 0%,#0f131b 52%,#090b10 100%);
+ box-shadow:
+  0 18px 0 #07090e,
+  0 34px 60px rgba(0,0,0,.85),
+  inset 0 2px 3px rgba(255,255,255,.16);
+ transform:rotateX(7deg);
+ transform-style:preserve-3d;
+ will-change:transform;
+}
+.table-outer.shake{animation:tableShake .36s cubic-bezier(.36,.07,.19,.97)}
+@keyframes tableShake{
+ 0%,100%{transform:rotateX(7deg) translate3d(0,0,0)}
+ 20%{transform:rotateX(7deg) translate3d(-8px,2px,0)}
+ 40%{transform:rotateX(7deg) translate3d(8px,-1px,0)}
+ 60%{transform:rotateX(7deg) translate3d(-5px,1px,0)}
+ 80%{transform:rotateX(7deg) translate3d(4px,0,0)}
+}
+
+.table-rail{
+ position:relative;
+ border-radius:40px;
+ padding:7px;
+ background:repeating-linear-gradient(92deg,var(--wood-a) 0px,var(--wood-b) 16px,#5a3517 30px,var(--wood-a) 44px);
+ box-shadow:
+  inset 0 2px 4px rgba(255,215,150,.3),
+  inset 0 -3px 6px rgba(0,0,0,.65);
+}
+
+.table-felt{
+ position:relative;
+ overflow:hidden;
+ border-radius:33px;
+ padding:16px 12px 14px;
+ background:
+  var(--felt-noise),
+  radial-gradient(ellipse 68% 48% at 50% 34%, rgba(255,248,200,.15) 0%, transparent 62%),
+  radial-gradient(ellipse at 50% 48%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
+ box-shadow:
+  inset 0 0 0 2px rgba(253,224,71,.42),
+  inset 0 0 0 7px rgba(0,0,0,.28),
+  inset 0 24px 55px rgba(0,0,0,.55);
+}
+
+/* Subtle Casino Oval Inner Track */
+.felt-ring{
+ position:absolute;
+ inset:16px 20px;
+ border-radius:999px;
+ border:1px solid rgba(253,224,71,.13);
+ pointer-events:none;
+}
+.felt-watermark{
+ position:absolute;
+ left:50%;
+ top:47%;
+ transform:translate(-50%,-50%);
+ font-family:'Cinzel',Georgia,serif;
+ font-size:clamp(22px,4.5vw,38px);
+ font-weight:900;
+ letter-spacing:.28em;
+ color:rgba(253,224,71,.06);
+ pointer-events:none;
+ user-select:none;
+ white-space:nowrap;
+}
+
+/* Ambient floating dust motes (GPU transform/opacity only) */
+.dust{
+ position:absolute;
+ width:3px;height:3px;border-radius:50%;
+ background:rgba(254,240,138,.45);
+ pointer-events:none;
+ animation:floatDust 9s ease-in-out infinite;
+}
+@keyframes floatDust{
+ 0%,100%{transform:translate3d(0,0,0);opacity:0}
+ 25%,75%{opacity:.55}
+ 50%{transform:translate3d(12px,-26px,0)}
+}
+
+/* Flying Card FX Layer */
+#fxLayer{
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ z-index:45;
+ overflow:hidden;
+}
+.flying-card{
+ position:absolute;
+ left:50%;
+ top:50%;
+ width:50px;
+ height:72px;
+ border-radius:7px;
+ background:var(--card-back-svg);
+ background-size:16px 16px;
+ border:2px solid #f8fafc;
+ box-shadow:0 12px 24px rgba(0,0,0,.6);
+ opacity:0;
+ animation:flyCard .42s cubic-bezier(.2,.9,.3,1) forwards;
+}
+@keyframes flyCard{
+ 0%{opacity:1;transform:translate3d(var(--sx),var(--sy),0) rotate(var(--sr)) scale(.85)}
+ 65%{opacity:1;transform:translate3d(calc(var(--ex) * .6),calc(var(--ey) - 18px),0) rotate(var(--er)) scale(1.06)}
+ 100%{opacity:0;transform:translate3d(var(--ex),var(--ey),0) rotate(var(--er)) scale(.92)}
+}
+.felt-ripple{
+ position:absolute;
+ left:50%;
+ top:48%;
+ width:120px;
+ height:82px;
+ margin:-41px 0 0 -60px;
+ border-radius:50%;
+ border:2.5px solid rgba(253,224,71,.7);
+ pointer-events:none;
+ animation:rippleOut .52s ease-out forwards;
+}
+@keyframes rippleOut{
+ from{opacity:.85;transform:scale(.45)}
+ to{opacity:0;transform:scale(1.85)}
+}
+
+.table-meta-badges{
+ position:relative;
+ z-index:5;
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:6px;
+ margin-bottom:10px;
+}
+.mini-badge{
+ font-size:10.5px;
+ font-weight:700;
+ padding:3px 9px;
+ border-radius:999px;
+ background:rgba(0,0,0,.44);
+ border:1px solid rgba(255,255,255,.16);
+ color:#e2e8f0;
+}
+.mini-badge.gold{border-color:rgba(253,224,71,.42);color:#fde047}
+
+/* Opponent Seats with Mini Card Stacks */
 .opponents-bar{
+ position:relative;
+ z-index:10;
  display:flex;
  flex-wrap:wrap;
  justify-content:center;
  gap:10px;
- margin-bottom:16px;
+ margin-bottom:12px;
 }
-.opp-pill{
- background:rgba(0,0,0,.35);
- border:1px solid rgba(255,255,255,.15);
- border-radius:12px;
- padding:8px 13px;
- font-size:12.5px;
- font-weight:700;
+.seat-badge{
+ position:relative;
+ background:linear-gradient(180deg,rgba(15,23,42,.92),rgba(7,11,20,.96));
+ border:1.5px solid rgba(255,255,255,.15);
+ border-radius:16px;
+ padding:7px 11px 7px 8px;
  display:flex;
  align-items:center;
  gap:8px;
+ box-shadow:0 7px 16px rgba(0,0,0,.5);
+ transition:transform .2s,border-color .2s;
 }
-.opp-pill.active-turn{
- border-color:#fbbf24;
- box-shadow:0 0 14px rgba(251,191,36,.45);
- background:rgba(245,158,11,.18);
+.seat-badge.active-turn{
+ border-color:#fde047;
+ transform:translateY(-3px) scale(1.04);
+ box-shadow:0 0 22px rgba(253,224,71,.48),0 8px 18px rgba(0,0,0,.6);
+ background:linear-gradient(180deg,rgba(113,63,18,.9),rgba(15,23,42,.96));
 }
+.seat-avatar{
+ width:30px;height:30px;border-radius:50%;
+ background:linear-gradient(135deg,#2563eb,#1e3a8a);
+ color:#fff;display:grid;place-items:center;font-size:12.5px;font-weight:800;
+ border:2px solid rgba(255,255,255,.3);
+ flex-shrink:0;
+}
+.seat-badge.active-turn .seat-avatar{
+ border-color:#fde047;
+ box-shadow:0 0 10px rgba(253,224,71,.6);
+}
+.seat-info{line-height:1.18;text-align:left}
+.seat-name{font-size:12px;font-weight:800;color:#fff;white-space:nowrap}
+.seat-sub{font-size:10.5px;font-weight:700;color:#93c5fd}
+.mini-stack{
+ position:relative;
+ width:28px;
+ height:26px;
+ margin-left:2px;
+}
+.mini-card{
+ position:absolute;
+ width:16px;height:23px;border-radius:3px;
+ background:var(--card-back-svg);
+ background-size:8px 8px;
+ border:1px solid #f1f5f9;
+ box-shadow:0 2px 4px rgba(0,0,0,.5);
+}
+.seat-bubble{
+ position:absolute;
+ top:-11px;
+ right:-6px;
+ background:#fde047;
+ color:#0f172a;
+ font-size:9.5px;
+ font-weight:800;
+ padding:2px 6px;
+ border-radius:999px;
+ border:1.5px solid #0f172a;
+ box-shadow:0 3px 8px rgba(0,0,0,.45);
+ white-space:nowrap;
+}
+.seat-bubble.pass{background:#334155;color:#e2e8f0}
+.seat-bubble.last{background:#ef4444;color:#fff}
 
+/* Center Pile Spotlight */
 .center-pile{
+ position:relative;
+ z-index:8;
  text-align:center;
- padding:16px;
- background:rgba(0,0,0,.22);
- border-radius:16px;
- border:1px dashed rgba(255,255,255,.22);
- margin-bottom:16px;
-}
-.pile-stack{
- display:flex;
- justify-content:center;
- align-items:center;
- gap:6px;
- min-height:78px;
- margin:10px 0;
-}
-.card-back{
- width:48px;
- height:70px;
- border-radius:8px;
- background:repeating-linear-gradient(45deg,#1d4ed8,#1d4ed8 5px,#1e3a8a 5px,#1e3a8a 10px);
- border:2px solid #e2e8f0;
- box-shadow:0 4px 10px rgba(0,0,0,.45);
+ padding:12px 12px 14px;
+ background:radial-gradient(ellipse at center,rgba(0,0,0,.22) 0%,rgba(0,0,0,.36) 100%);
+ border-radius:24px;
+ border:1.5px dashed rgba(253,224,71,.32);
+ margin:0 auto 10px;
+ max-width:520px;
+ box-shadow:inset 0 4px 18px rgba(0,0,0,.42);
 }
 .pile-meta{
- font-size:13.5px;
+ font-size:13px;
+ font-weight:800;
+ color:#fde047;
+ text-shadow:0 2px 6px rgba(0,0,0,.75);
+}
+.pile-stack-3d{
+ position:relative;
+ height:102px;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ margin:6px 0 4px;
+}
+.card-back-3d{
+ position:absolute;
+ width:62px;
+ height:90px;
+ border-radius:9px;
+ background:var(--card-back-svg);
+ background-size:16px 16px;
+ border:2.5px solid #f8fafc;
+ box-shadow:
+  inset 0 0 0 3px rgba(16,38,92,.9),
+  inset 0 0 0 4.5px rgba(212,175,55,.8),
+  0 8px 16px rgba(0,0,0,.62);
+ display:grid;
+ place-items:center;
+ animation:cardSlam .24s cubic-bezier(.22,1.25,.36,1) both;
+}
+.card-back-3d::after{
+ content:'◆';
+ font-size:18px;
+ color:#facc15;
+ text-shadow:0 0 8px rgba(250,204,21,.5);
+ width:28px;height:28px;
+ border-radius:50%;
+ background:rgba(10,24,60,.9);
+ border:1.5px solid #d4af37;
+ display:grid;place-items:center;
+}
+@keyframes cardSlam{
+ from{opacity:0;transform:translate3d(0,-34px,0) scale(1.18) rotate(14deg)}
+ to{opacity:1}
+}
+.last-action-pill{
+ display:inline-block;
+ font-size:11.5px;
  font-weight:700;
- color:#fde68a;
+ color:#f8fafc;
+ background:rgba(0,0,0,.48);
+ border:1px solid rgba(255,255,255,.14);
+ padding:4px 11px;
+ border-radius:999px;
+ min-height:24px;
+ max-width:98%;
 }
 
-/* Playing Cards in Hand */
-.hand-area{
- display:flex;
- flex-wrap:wrap;
- justify-content:center;
- gap:8px;
- min-height:92px;
- padding:10px 4px;
+.hand-label{
+ position:relative;
+ z-index:12;
+ text-align:center;
+ font-size:11.5px;
+ font-weight:700;
+ color:#a7f3d0;
+ margin:4px 0 0;
+ text-shadow:0 1px 4px rgba(0,0,0,.75);
 }
-.play-card{
- width:58px;
- height:84px;
- border-radius:9px;
- background:#fff;
- color:#0f172a;
- border:2px solid #cbd5e1;
+
+/* Luxury Playing Card Faces */
+.hand-area{
+ position:relative;
+ z-index:20;
  display:flex;
- flex-direction:column;
- justify-content:space-between;
- padding:5px 6px;
- font-weight:800;
- font-size:14px;
+ justify-content:center;
+ align-items:flex-end;
+ min-height:118px;
+ padding:22px 10px 8px;
+}
+.hand-area.compact{
+ flex-wrap:wrap;
+ align-items:center;
+ gap:6px;
+ padding-top:14px;
+}
+
+.play-card{
+ position:relative;
+ width:68px;
+ height:98px;
+ flex:0 0 68px;
+ border-radius:10px;
+ background:
+  linear-gradient(135deg,rgba(255,255,255,.95) 0%,rgba(248,250,252,.98) 55%,rgba(226,232,240,.96) 100%);
+ color:#0f172a;
+ border:1.5px solid #cbd5e1;
  cursor:pointer;
  user-select:none;
- transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;
- box-shadow:0 4px 10px rgba(0,0,0,.35);
+ overflow:hidden;
+ transform-origin:50% 105%;
+ transition:transform .16s cubic-bezier(.22,1.25,.36,1),box-shadow .16s ease,border-color .16s ease;
+ box-shadow:
+  0 4px 0 #94a3b8,
+  0 10px 20px rgba(0,0,0,.58);
 }
-.play-card.red{color:#dc2626}
-.play-card:hover{transform:translateY(-6px)}
+.play-card::before{
+ content:'';
+ position:absolute;
+ inset:0;
+ background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.55) 48%,transparent 65%);
+ transform:translateX(-120%);
+ transition:transform .38s ease;
+ pointer-events:none;
+}
+.play-card:hover::before,.play-card.selected::before{
+ transform:translateX(120%);
+}
+.play-card.red{color:#c81e1e}
+.play-card.black{color:#0f172a}
+.play-card:hover{
+ z-index:40!important;
+ box-shadow:0 7px 0 #94a3b8,0 18px 26px rgba(0,0,0,.7);
+}
 .play-card.selected{
- transform:translateY(-14px);
  border-color:#f59e0b;
- box-shadow:0 0 0 3px rgba(245,158,11,.5),0 10px 18px rgba(0,0,0,.45);
-}
-.play-card .suit-mid{
- font-size:22px;
- text-align:center;
- line-height:1;
+ z-index:50!important;
+ box-shadow:
+  0 0 0 2.5px #fde047,
+  0 8px 0 #d97706,
+  0 20px 30px rgba(0,0,0,.75);
 }
 
+.c-corner{
+ position:absolute;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ line-height:.96;
+ font-weight:800;
+ pointer-events:none;
+}
+.c-corner.tl{top:4px;left:4px}
+.c-corner.br{bottom:4px;right:4px;transform:rotate(180deg)}
+.c-rank{font-size:12.5px;letter-spacing:-.04em}
+.c-suit{font-size:10px;margin-top:1px}
+
+.pip-field{
+ position:absolute;
+ inset:12px 13px;
+ pointer-events:none;
+}
+.pip{
+ position:absolute;
+ font-size:12.5px;
+ line-height:1;
+ transform:translate(-50%,-50%);
+}
+.pip.inv{transform:translate(-50%,-50%) rotate(180deg)}
+.ace-center{
+ position:absolute;
+ inset:0;
+ display:grid;
+ place-items:center;
+ pointer-events:none;
+}
+.ace-symbol{
+ font-size:34px;
+ line-height:1;
+ filter:drop-shadow(0 2px 3px rgba(0,0,0,.15));
+}
+.ace-ring{
+ position:absolute;
+ width:44px;height:44px;
+ border-radius:50%;
+ border:1.5px solid currentColor;
+ opacity:.18;
+}
+.royal-box{
+ position:absolute;
+ inset:13px 11px;
+ border-radius:6px;
+ border:1.2px solid rgba(212,175,55,.65);
+ background:linear-gradient(160deg,rgba(254,249,195,.35),rgba(241,245,249,.65));
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:1px;
+ pointer-events:none;
+}
+.royal-crown{width:26px;height:18px}
+.royal-letter{
+ font-family:'Cinzel',Georgia,serif;
+ font-size:21px;
+ font-weight:900;
+ line-height:1;
+}
+.royal-suit{font-size:13px;line-height:1}
+
+/* Controls Bar */
 .controls-bar{
  display:flex;
  flex-wrap:wrap;
  align-items:center;
- gap:10px;
- background:var(--surface-light);
- padding:14px;
- border-radius:14px;
- border:1px solid var(--border);
+ gap:8px;
+ background:linear-gradient(180deg,#162033,#0e1625);
+ padding:11px;
+ border-radius:16px;
+ border:1px solid rgba(251,191,36,.22);
+ box-shadow:0 12px 26px rgba(0,0,0,.45);
 }
+.rank-wrap{
+ display:flex;
+ align-items:center;
+ gap:6px;
+ background:#070c17;
+ border:1px solid var(--border);
+ border-radius:10px;
+ padding:0 8px 0 10px;
+}
+.rank-wrap label{font-size:11.5px;font-weight:700;color:#94a3b8;white-space:nowrap}
 .controls-bar select{
  width:auto;
- min-width:120px;
+ min-width:86px;
  margin:0;
+ border:0;
+ background:transparent;
+ padding:10px 4px;
+ font-weight:800;
+ color:#fde047;
 }
 .controls-bar button.btn{
  width:auto;
  flex:1;
- min-width:110px;
+ min-width:112px;
+ padding:11px 12px;
 }
 
 .log-box{
- margin-top:12px;
- font-size:12.5px;
+ margin-top:10px;
+ font-size:12px;
  color:#cbd5e1;
- background:rgba(0,0,0,.28);
+ background:rgba(0,0,0,.38);
+ border:1px solid rgba(255,255,255,.08);
+ border-radius:11px;
+ padding:8px 12px;
+}
+
+/* Modals + 3D Card Flip Reveal */
+.modal-backdrop{
+ position:fixed;
+ inset:0;
+ z-index:300;
+ background:rgba(2,5,10,.78);
+ backdrop-filter:blur(8px);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:16px;
+}
+.modal-card{
+ width:100%;
+ max-width:480px;
+ max-height:84vh;
+ overflow-y:auto;
+ background:linear-gradient(180deg,#152036,#0b1120);
+ border:1px solid rgba(251,191,36,.38);
+ border-radius:20px;
+ padding:20px;
+ box-shadow:0 28px 70px rgba(0,0,0,.85);
+}
+.modal-card h3{margin:0 0 8px;color:#fde047;font-size:18px}
+.modal-card ul{padding-left:18px;margin:8px 0;color:#cbd5e1;font-size:13px}
+.modal-card li{margin-bottom:6px}
+
+.reveal-cards{
+ display:flex;
+ flex-wrap:wrap;
+ justify-content:center;
+ gap:10px;
+ margin:16px 0;
+}
+.flip-card{
+ width:68px;
+ height:98px;
+ perspective:700px;
+}
+.flip-inner{
+ position:relative;
+ width:100%;
+ height:100%;
+ transform-style:preserve-3d;
+ transition:transform .5s cubic-bezier(.22,1.2,.36,1);
+ transform:rotateY(180deg);
+}
+.flip-card.flipped .flip-inner{
+ transform:rotateY(0deg);
+}
+.flip-face{
+ position:absolute;
+ inset:0;
+ backface-visibility:hidden;
+ -webkit-backface-visibility:hidden;
  border-radius:10px;
- padding:10px 12px;
+}
+.flip-front .play-card{
+ width:100%;
+ height:100%;
+ margin:0!important;
+ cursor:default;
+}
+.flip-back{
+ transform:rotateY(180deg);
+ background:var(--card-back-svg);
+ background-size:16px 16px;
+ border:2.5px solid #f8fafc;
+ box-shadow:inset 0 0 0 4px rgba(212,175,55,.75),0 8px 18px rgba(0,0,0,.6);
+ display:grid;
+ place-items:center;
+ color:#facc15;
+ font-size:20px;
 }
 
 footer{
  text-align:center;
- padding:16px;
+ padding:12px 14px 18px;
  color:var(--muted);
- font-size:12.5px;
+ font-size:12px;
 }
 footer b{color:#fff}
 
 @media(max-width:720px){
  .lobby-grid{grid-template-columns:1fr}
- .play-card{width:50px;height:74px;font-size:12.5px}
- .play-card .suit-mid{font-size:18px}
+ .table-outer{transform:rotateX(5deg);border-radius:30px;padding:6px}
+ .table-rail{border-radius:25px;padding:5px}
+ .table-felt{border-radius:20px;padding:12px 6px 10px}
+ .play-card{width:54px;height:80px;flex:0 0 54px}
+ .c-rank{font-size:10.5px}
+ .c-suit{font-size:8.5px}
+ .pip-field{inset:10px 10px}
+ .pip{font-size:10px}
+ .ace-symbol{font-size:26px}
+ .ace-ring{width:34px;height:34px}
+ .royal-box{inset:11px 8px}
+ .royal-crown{width:20px;height:14px}
+ .royal-letter{font-size:17px}
+ .royal-suit{font-size:10.5px}
+ .flip-card{width:58px;height:84px}
+ .controls-bar button.btn{min-width:94px;font-size:12px;padding:10px 8px}
 }
 </style>
 </head>
 <body>
 <header>
  <div class="header-inner">
-  <a href="map.html" class="brand">🃏 Play Bluff</a>
+  <a href="map.html" class="brand">🃏 Bluff <span class="brand-badge">3D PRO</span></a>
   <div class="header-right">
-   <span id="userLabel" style="font-size:12.5px;color:#94a3b8;font-weight:600"></span>
-   <a href="map.html" class="nav-pill">🗺️ Back to Map</a>
+   <span id="syncPill" class="sync-pill hidden"><span id="syncDot" class="sync-dot"></span><span id="syncText">Sync</span></span>
+   <span id="userLabel" style="font-size:11.5px;color:#94a3b8;font-weight:600"></span>
+   <button type="button" id="rulesBtn" class="nav-pill">📜 Rules</button>
+   <button type="button" id="soundToggleBtn" class="nav-pill sound-on">🔊 SFX</button>
+   <a href="map.html" class="nav-pill">🗺️ Map</a>
    <button type="button" id="signOutBtn" class="nav-pill danger">Sign out</button>
   </div>
  </div>
@@ -374,10 +954,10 @@ footer b{color:#fff}
 <main>
  <div id="statusBanner" class="status-banner hidden"></div>
 
- <!-- 1. Lobby View -->
- <section id="lobbyView" class="card">
-  <h2>Bluff Card Game</h2>
-  <p class="sub">Create a room or join with your friend's 4-digit code. Syncs in real time.</p>
+ <!-- 1. Lobby -->
+ <section id="lobbyView" class="panel">
+  <h2>Bluff 3D Premium Table</h2>
+  <p class="sub">Real-time Broadcast sync, luxury 3D card arena, authentic playing cards, and synthesized sound effects.</p>
   <div class="lobby-grid">
    <div class="lobby-box">
     <h3>Create a New Room</h3>
@@ -393,16 +973,19 @@ footer b{color:#fff}
   </div>
  </section>
 
- <!-- 2. Waiting Room View -->
- <section id="waitingView" class="card hidden">
+ <!-- 2. Waiting Room -->
+ <section id="waitingView" class="panel hidden">
   <div class="room-header">
    <div>
     <h2>Waiting Room</h2>
-    <p class="sub" style="margin:0">Share this code with your friends. Host can start once 2+ players join.</p>
+    <p class="sub" style="margin:0">2–5 players use 1 deck (52 cards); 6+ players auto-switch to 2 decks (104 cards).</p>
    </div>
-   <div class="room-code-badge">
-    <span>CODE:</span>
-    <span id="displayRoomCode">----</span>
+   <div class="code-group">
+    <div class="room-code-badge">
+     <span style="font-size:11px;letter-spacing:.08em;color:#fbbf24">CODE</span>
+     <span id="displayRoomCode">----</span>
+    </div>
+    <button type="button" id="copyCodeBtn" class="nav-pill">📋 Copy</button>
    </div>
   </div>
 
@@ -415,49 +998,98 @@ footer b{color:#fff}
   </div>
  </section>
 
- <!-- 3. Active Game View -->
- <section id="gameView" class="card hidden">
-  <div class="room-header" style="margin-bottom:12px">
-   <div>
-    <h2 style="font-size:18px">Room <span id="gameRoomCode">----</span></h2>
-    <div id="turnIndicator" style="font-size:13px;font-weight:700;color:#fcd34d">Loading turn…</div>
+ <!-- 3. Active 3D Game -->
+ <section id="gameView" class="panel hidden" style="padding:12px">
+  <div class="game-top-bar">
+   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <span style="font-size:15px;font-weight:800">Room <span id="gameRoomCode" style="color:#fde047">----</span></span>
+    <span id="turnIndicator" class="turn-pill">Loading…</span>
    </div>
    <button type="button" id="leaveGameBtn" class="nav-pill danger">Leave Game</button>
   </div>
 
-  <div class="table-felt">
-   <div id="opponentsBar" class="opponents-bar"></div>
+  <div class="stage-3d">
+   <div id="tableOuter" class="table-outer">
+    <div class="table-rail">
+     <div class="table-felt">
+      <div class="felt-ring"></div>
+      <div class="felt-watermark">BLUFF</div>
+      <div class="dust" style="left:16%;top:28%;animation-delay:0s"></div>
+      <div class="dust" style="left:78%;top:22%;animation-delay:2.1s"></div>
+      <div class="dust" style="left:35%;top:64%;animation-delay:4.2s"></div>
+      <div class="dust" style="left:66%;top:58%;animation-delay:6.3s"></div>
+      <div id="fxLayer"></div>
 
-   <div class="center-pile">
-    <div class="pile-meta" id="pileInfo">Pile is empty — start the round!</div>
-    <div id="pileStack" class="pile-stack"></div>
-    <div id="lastActionText" style="font-size:12.5px;color:#e2e8f0"></div>
-   </div>
+      <div class="table-meta-badges">
+       <span id="deckBadge" class="mini-badge gold">1 Deck (52)</span>
+       <span id="discardBadge" class="mini-badge">Cleared: 0</span>
+       <span id="passBadge" class="mini-badge">Passes: 0/1</span>
+      </div>
 
-   <div style="text-align:center;font-size:12px;font-weight:700;color:#a7f3d0;margin-bottom:4px">
-    Your Hand (<span id="myCardCount">0</span> cards) — Tap cards to select
+      <div id="opponentsBar" class="opponents-bar"></div>
+
+      <div class="center-pile">
+       <div class="pile-meta" id="pileInfo">Pile is empty — start the round!</div>
+       <div id="pileStack" class="pile-stack-3d"></div>
+       <div id="lastActionPill" class="last-action-pill">Ready to play</div>
+      </div>
+
+      <div class="hand-label">
+       Your Hand (<span id="myCardCount">0</span> cards) — sorted by rank
+      </div>
+      <div id="myHand" class="hand-area"></div>
+     </div>
+    </div>
    </div>
-   <div id="myHand" class="hand-area"></div>
   </div>
 
   <div class="controls-bar">
-   <label style="font-size:12.5px;font-weight:700;color:#cbd5e1">Declare Rank:</label>
-   <select id="declareRank">
-    <option value="A">Ace (A)</option>
-    <option value="2">2</option><option value="3">3</option><option value="4">4</option>
-    <option value="5">5</option><option value="6">6</option><option value="7">7</option>
-    <option value="8">8</option><option value="9">9</option><option value="10">10</option>
-    <option value="J">Jack (J)</option><option value="Q">Queen (Q)</option><option value="K">King (K)</option>
-   </select>
+   <div class="rank-wrap">
+    <label for="declareRank">Claim</label>
+    <select id="declareRank">
+     <option value="A">A (Ace)</option>
+     <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+     <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+     <option value="8">8</option><option value="9">9</option><option value="10">10</option>
+     <option value="J">J (Jack)</option><option value="Q">Q (Queen)</option><option value="K">K (King)</option>
+    </select>
+   </div>
    <button type="button" id="playCardsBtn" class="btn btn-primary">🃏 Play Selected</button>
    <button type="button" id="bluffBtn" class="btn btn-danger">🚨 Call Bluff!</button>
    <button type="button" id="passBtn" class="btn btn-ghost">⏭️ Pass</button>
+   <button type="button" id="rematchBtn" class="btn btn-success hidden">🔄 Rematch</button>
   </div>
 
-  <div id="winnerBox" class="status-banner success hidden" style="margin-top:14px;text-align:center;font-size:15px"></div>
+  <div id="winnerBox" class="status-banner success hidden" style="margin-top:10px;text-align:center;font-size:14.5px"></div>
   <div id="gameLog" class="log-box">Game ready.</div>
  </section>
 </main>
+
+<!-- Rules Modal -->
+<div id="rulesModal" class="modal-backdrop hidden">
+ <div class="modal-card">
+  <h3>📜 Bluff / Cheat Rules</h3>
+  <ul>
+   <li><b>Objective:</b> Discard all of your cards first to win.</li>
+   <li><b>The Deal:</b> Cards are dealt evenly. Any leftover cards start face down in the center pile. For 6+ players, two decks (104 cards) are used automatically.</li>
+   <li><b>Playing:</b> Place 1 or more cards face down and declare their rank. You can tell the truth or bluff. Players after you follow the same declared rank until a bluff is called or everyone else passes.</li>
+   <li><b>Calling Bluff:</b> Anyone can tap <b>Call Bluff!</b> after a play. If they lied, the liar takes the entire pile. If honest, the caller takes the pile instead.</li>
+   <li><b>Final Card:</b> When someone plays their last card, opponents can either tap <b>Call Bluff!</b> to challenge it or <b>Accept Win</b>.</li>
+   <li><b>Passing:</b> When all other players pass back to the last player who acted, the center pile is cleared and that player starts a fresh round with any rank.</li>
+  </ul>
+  <button type="button" id="closeRulesBtn" class="btn btn-primary" style="margin-top:10px">Got It</button>
+ </div>
+</div>
+
+<!-- 3D Flip Bluff Reveal Modal -->
+<div id="revealModal" class="modal-backdrop hidden">
+ <div class="modal-card" style="text-align:center">
+  <h3 id="revealTitle">🚨 Bluff Revealed!</h3>
+  <p id="revealSubtitle" style="font-size:13px;color:#e2e8f0;margin:0 0 6px"></p>
+  <div id="revealCards" class="reveal-cards"></div>
+  <button type="button" id="closeRevealBtn" class="btn btn-primary">Continue</button>
+ </div>
+</div>
 
 <footer>
  Crafted with ❤️ by <b>Anurag</b>
@@ -472,14 +1104,248 @@ const $ = id => document.getElementById(id);
 const ROOM_KEY = 'bluff_active_room_code';
 const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const SUITS = ['♠','♥','♦','♣'];
+const RANK_ORDER = Object.fromEntries(RANKS.map((r,i)=>[r,i]));
+const SUIT_ORDER = {'♠':0,'♥':1,'♦':2,'♣':3};
 
+const PIP_LAYOUTS = {
+ '2':[[50,16],[50,84,1]],
+ '3':[[50,15],[50,50],[50,85,1]],
+ '4':[[26,16],[74,16],[26,84,1],[74,84,1]],
+ '5':[[26,16],[74,16],[50,50],[26,84,1],[74,84,1]],
+ '6':[[26,15],[74,15],[26,50],[74,50],[26,85,1],[74,85,1]],
+ '7':[[26,15],[74,15],[50,32],[26,50],[74,50],[26,85,1],[74,85,1]],
+ '8':[[26,15],[74,15],[50,31],[26,50],[74,50],[50,69,1],[26,85,1],[74,85,1]],
+ '9':[[24,13],[76,13],[24,37],[76,37],[50,50],[24,63,1],[76,63,1],[24,87,1],[76,87,1]],
+ '10':[[24,13],[76,13],[50,25],[24,37],[76,37],[24,63,1],[76,63,1],[50,75,1],[24,87,1],[76,87,1]]
+};
+
+function escapeHtml(v){
+ return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function cloneObj(x){
+ return window.structuredClone ? structuredClone(x) : JSON.parse(JSON.stringify(x));
+}
+
+/* ======== FAST WEB AUDIO ENGINE ======== */
+let soundEnabled = true;
+let audioCtx = null;
+
+function ensureAudio(){
+ if(!soundEnabled) return null;
+ if(!audioCtx){
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(Ctx) audioCtx = new Ctx();
+ }
+ if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
+ return audioCtx;
+}
+window.addEventListener('pointerdown', () => ensureAudio(), { once: true, passive: true });
+
+function playSFX(type){
+ const ctx = ensureAudio();
+ if(!ctx) return;
+ const now = ctx.currentTime;
+
+ if(type === 'select'){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(620, now);
+  o.frequency.exponentialRampToValueAtTime(175, now + 0.04);
+  g.gain.setValueAtTime(0.12, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(now); o.stop(now + 0.05);
+ } else if(type === 'throw'){
+  // Slide whoosh
+  const len = Math.floor(ctx.sampleRate * 0.13);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const ch = buf.getChannelData(0);
+  for(let i=0;i<len;i++) ch[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 1.4);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass';
+  f.frequency.setValueAtTime(1900, now);
+  f.frequency.exponentialRampToValueAtTime(460, now + 0.12);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.28, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+  src.connect(f); f.connect(g); g.connect(ctx.destination);
+  src.start(now);
+  // Felt landing thump
+  const sub = ctx.createOscillator(), sg = ctx.createGain();
+  sub.type = 'sine';
+  sub.frequency.setValueAtTime(150, now + 0.04);
+  sub.frequency.exponentialRampToValueAtTime(52, now + 0.12);
+  sg.gain.setValueAtTime(0.18, now + 0.04);
+  sg.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+  sub.connect(sg); sg.connect(ctx.destination);
+  sub.start(now + 0.04); sub.stop(now + 0.14);
+ } else if(type === 'flip'){
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(400, now);
+  o.frequency.exponentialRampToValueAtTime(920, now + 0.05);
+  g.gain.setValueAtTime(0.11, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(now); o.stop(now + 0.065);
+ } else if(type === 'turn'){
+  [587.33, 880].forEach((freq, i) => {
+   const o = ctx.createOscillator(), g = ctx.createGain();
+   o.type = 'sine';
+   o.frequency.setValueAtTime(freq, now + i * 0.075);
+   g.gain.setValueAtTime(0.08, now + i * 0.075);
+   g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.075 + 0.22);
+   o.connect(g); g.connect(ctx.destination);
+   o.start(now + i * 0.075); o.stop(now + i * 0.075 + 0.24);
+  });
+ } else if(type === 'pass'){
+  [0, 0.085].forEach(d => {
+   const o = ctx.createOscillator(), g = ctx.createGain();
+   o.type = 'sine';
+   o.frequency.setValueAtTime(210, now + d);
+   o.frequency.exponentialRampToValueAtTime(88, now + d + 0.055);
+   g.gain.setValueAtTime(0.15, now + d);
+   g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.06);
+   o.connect(g); g.connect(ctx.destination);
+   o.start(now + d); o.stop(now + d + 0.065);
+  });
+ } else if(type === 'bluff'){
+  [440, 587, 830].forEach((freq, i) => {
+   const o = ctx.createOscillator(), g = ctx.createGain();
+   o.type = 'sawtooth';
+   o.frequency.setValueAtTime(freq, now + i * 0.04);
+   g.gain.setValueAtTime(0.085, now + i * 0.04);
+   g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.34);
+   o.connect(g); g.connect(ctx.destination);
+   o.start(now + i * 0.04); o.stop(now + i * 0.04 + 0.36);
+  });
+ } else if(type === 'clear'){
+  [392, 523.25, 659.25].forEach((freq, i) => {
+   const o = ctx.createOscillator(), g = ctx.createGain();
+   o.type = 'triangle';
+   o.frequency.setValueAtTime(freq, now + i * 0.05);
+   g.gain.setValueAtTime(0.11, now + i * 0.05);
+   g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.24);
+   o.connect(g); g.connect(ctx.destination);
+   o.start(now + i * 0.05); o.stop(now + i * 0.05 + 0.26);
+  });
+ } else if(type === 'start'){
+  for(let i=0;i<7;i++){
+   const d = i * 0.042;
+   const o = ctx.createOscillator(), g = ctx.createGain();
+   o.type = 'triangle';
+   o.frequency.setValueAtTime(260 + i*35, now + d);
+   o.frequency.exponentialRampToValueAtTime(115, now + d + 0.035);
+   g.gain.setValueAtTime(0.11, now + d);
+   g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.04);
+   o.connect(g); g.connect(ctx.destination);
+   o.start(now + d); o.stop(now + d + 0.045);
+  }
+ } else if(type === 'win'){
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+   const o = ctx.createOscillator(), g = ctx.createGain();
+   o.type = 'triangle';
+   o.frequency.setValueAtTime(freq, now + i * 0.11);
+   g.gain.setValueAtTime(0.17, now + i * 0.11);
+   g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.5);
+   o.connect(g); g.connect(ctx.destination);
+   o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.55);
+  });
+ }
+}
+
+function triggerTableShake(){
+ const t = $('tableOuter');
+ if(!t) return;
+ t.classList.remove('shake');
+ void t.offsetWidth;
+ t.classList.add('shake');
+}
+
+function spawnThrowFX(fromBottom = true, count = 2){
+ const layer = $('fxLayer');
+ if(!layer) return;
+ const num = Math.min(Math.max(1, count), 4);
+ for(let i=0;i<num;i++){
+  const el = document.createElement('div');
+  el.className = 'flying-card';
+  const spread = (i - (num - 1)/2) * 28;
+  el.style.setProperty('--sx', `${spread}px`);
+  el.style.setProperty('--sy', fromBottom ? '155px' : '-140px');
+  el.style.setProperty('--ex', `${spread * 0.3}px`);
+  el.style.setProperty('--ey', '-16px');
+  el.style.setProperty('--sr', `${fromBottom ? -12 + i*8 : 14 - i*8}deg`);
+  el.style.setProperty('--er', `${-10 + Math.random()*20}deg`);
+  el.style.animationDelay = `${i * 45}ms`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 520 + i * 45);
+ }
+ const ring = document.createElement('div');
+ ring.className = 'felt-ripple';
+ layer.appendChild(ring);
+ setTimeout(() => ring.remove(), 560);
+}
+
+/* ======== AUTHENTIC CARD RENDERER ======== */
+function crownSvg(isRed){
+ const fill = isRed ? '#c81e1e' : '#0f172a';
+ return `<svg class="royal-crown" viewBox="0 0 36 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M3 18L1 5L11 11L18 2L25 11L35 5L33 18H3Z" fill="${fill}" stroke="#d4af37" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="4" y="18" width="28" height="3" rx="1.5" fill="#d4af37"/>
+  <circle cx="18" cy="13" r="2" fill="#fde047"/>
+ </svg>`;
+}
+
+function buildCardInnerHTML(card){
+ const isRed = card.s === '♥' || card.s === '♦';
+ let centerHtml = '';
+ if(card.r === 'A'){
+  centerHtml = `<div class="ace-center"><div class="ace-ring"></div><span class="ace-symbol">${card.s}</span></div>`;
+ } else if(card.r === 'J' || card.r === 'Q' || card.r === 'K'){
+  centerHtml = `<div class="royal-box">${crownSvg(isRed)}<div class="royal-letter">${card.r}</div><div class="royal-suit">${card.s}</div></div>`;
+ } else {
+  const layout = PIP_LAYOUTS[card.r] || [];
+  centerHtml = `<div class="pip-field">${layout.map(([x,y,inv]) =>
+   `<span class="pip${inv?' inv':''}" style="left:${x}%;top:${y}%">${card.s}</span>`
+  ).join('')}</div>`;
+ }
+ return `
+  <div class="c-corner tl"><span class="c-rank">${card.r}</span><span class="c-suit">${card.s}</span></div>
+  ${centerHtml}
+  <div class="c-corner br"><span class="c-rank">${card.r}</span><span class="c-suit">${card.s}</span></div>
+ `;
+}
+
+function getCardKey(card, fallbackIdx){
+ return card.id || `${card.r}_${card.s}_${fallbackIdx}`;
+}
+
+/* ======== FAST REALTIME + BROADCAST + POLLING ENGINE ======== */
 let supabaseClient = null;
 let currentUser = null;
 let currentName = 'Player';
 let currentRoom = null;
 let roomChannel = null;
+let channelReady = false;
+let pendingBroadcast = null;
 let pollTimer = null;
-let selectedIndices = new Set();
+let isPolling = false;
+let lastSyncAt = 0;
+let mutationLockUntil = 0;
+
+let selectedIds = new Set();
+let rankManuallyChosen = false;
+let lastRevSounded = -1;
+let lastMatchIdSounded = 0;
+let lastRevealIdShown = null;
+let wasMyTurn = false;
+let isBusy = false;
+
+function setSyncStatus(mode){
+ $('syncPill').classList.remove('hidden');
+ $('syncDot').classList.toggle('live', mode === 'live');
+ $('syncText').textContent = mode === 'live' ? 'Live' : 'Sync';
+}
 
 function showBanner(msg, type=''){
  const el = $('statusBanner');
@@ -488,16 +1354,15 @@ function showBanner(msg, type=''){
  el.classList.remove('hidden');
 }
 function hideBanner(){ $('statusBanner').classList.add('hidden'); }
+function showView(id){ ['lobbyView','waitingView','gameView'].forEach(v => $(v).classList.toggle('hidden', v !== id)); }
 
-function showView(id){
- ['lobbyView','waitingView','gameView'].forEach(v => $(v).classList.toggle('hidden', v !== id));
-}
-
-function buildDeck(){
+function buildDeck(deckCount = 1){
  const deck = [];
- for(const s of SUITS){
-  for(const r of RANKS){
-   deck.push({ r, s });
+ for(let d = 0; d < deckCount; d++){
+  for(let si = 0; si < SUITS.length; si++){
+   for(let ri = 0; ri < RANKS.length; ri++){
+    deck.push({ id: `d${d}_${si}_${ri}`, r: RANKS[ri], s: SUITS[si] });
+   }
   }
  }
  for(let i = deck.length - 1; i > 0; i--){
@@ -507,19 +1372,35 @@ function buildDeck(){
  return deck;
 }
 
-function getPlayers(){ return Array.isArray(currentRoom?.players) ? currentRoom.players : []; }
-function getState(){ return currentRoom?.game_state || {}; }
-
-function isHost(){
- return currentRoom && currentUser && currentRoom.host_id === currentUser.id;
+function sortCards(cards){
+ return [...cards].sort((a,b) => {
+  const rd = (RANK_ORDER[a.r] ?? 0) - (RANK_ORDER[b.r] ?? 0);
+  if(rd !== 0) return rd;
+  return (SUIT_ORDER[a.s] ?? 0) - (SUIT_ORDER[b.s] ?? 0);
+ });
 }
 
-function saveActiveRoom(code){
- if(code) sessionStorage.setItem(ROOM_KEY, code);
- else sessionStorage.removeItem(ROOM_KEY);
+function getPlayers(){ return Array.isArray(currentRoom?.players) ? currentRoom.players : []; }
+function getState(){ return currentRoom?.game_state || {}; }
+function isHost(){ return currentRoom && currentUser && currentRoom.host_id === currentUser.id; }
+function saveActiveRoom(code){ if(code) sessionStorage.setItem(ROOM_KEY, code); else sessionStorage.removeItem(ROOM_KEY); }
+
+function sendBroadcast(roomSnapshot){
+ if(!roomSnapshot) return;
+ if(roomChannel && channelReady){
+  roomChannel.send({
+   type: 'broadcast',
+   event: 'room_sync',
+   payload: roomSnapshot
+  }).catch(()=>{});
+ } else {
+  pendingBroadcast = roomSnapshot;
+ }
 }
 
 function stopSync(){
+ channelReady = false;
+ pendingBroadcast = null;
  if(roomChannel){
   supabaseClient.removeChannel(roomChannel);
   roomChannel = null;
@@ -528,64 +1409,170 @@ function stopSync(){
   clearInterval(pollTimer);
   pollTimer = null;
  }
+ $('syncPill').classList.add('hidden');
 }
 
-function startSync(code){
+function applyIncomingRoom(incoming, source){
+ if(!incoming || !incoming.code) return;
+ if(currentRoom && incoming.code !== currentRoom.code) return;
+
+ if(source === 'broadcast' || source === 'realtime'){
+  lastSyncAt = Date.now();
+ }
+
+ const prevState = currentRoom?.game_state || {};
+ const nextState = incoming.game_state || {};
+
+ if(currentRoom){
+  // Prevent stale poll/DB response from overwriting an optimistic local update
+  if(currentRoom.status === 'playing' && incoming.status === 'playing'){
+   const sameMatch = (nextState.matchId || 0) === (prevState.matchId || 0);
+   if(sameMatch){
+    const prevRev = prevState.rev || 0;
+    const nextRev = nextState.rev || 0;
+    if(nextRev <= prevRev) return;
+   } else if((nextState.matchId || 0) < (prevState.matchId || 0)){
+    return;
+   }
+  } else if(currentRoom.status === 'waiting' && incoming.status === 'waiting'){
+   const prevCount = Array.isArray(currentRoom.players) ? currentRoom.players.length : 0;
+   const nextCount = Array.isArray(incoming.players) ? incoming.players.length : 0;
+   if(source === 'poll' && Date.now() < mutationLockUntil && nextCount < prevCount) return;
+   if(JSON.stringify(currentRoom.players) === JSON.stringify(incoming.players)) return;
+  } else if(currentRoom.status === 'playing' && incoming.status === 'waiting'){
+   return;
+  }
+ }
+
+ currentRoom = incoming;
+ renderRoom(true, false);
+}
+
+function startSync(code, initialBroadcastPayload = null){
  stopSync();
- // 1. Supabase Realtime listener
+ setSyncStatus('sync');
+ if(initialBroadcastPayload) pendingBroadcast = initialBroadcastPayload;
+
  roomChannel = supabaseClient
-  .channel('bluff-room-' + code)
+  .channel('bluff-room-' + code, {
+   config: { broadcast: { self: false, ack: false } }
+  })
+  .on('broadcast', { event: 'room_sync' }, ({ payload }) => {
+   applyIncomingRoom(payload, 'broadcast');
+  })
   .on('postgres_changes', {
    event: '*',
    schema: 'public',
    table: 'bluff_rooms',
    filter: `code=eq.${code}`
   }, payload => {
-   if(payload.new){
-    currentRoom = payload.new;
-    renderRoom();
-   }
+   if(payload.new) applyIncomingRoom(payload.new, 'realtime');
   })
-  .subscribe();
+  .subscribe(status => {
+   if(status === 'SUBSCRIBED'){
+    channelReady = true;
+    setSyncStatus('live');
+    if(pendingBroadcast){
+     sendBroadcast(pendingBroadcast);
+     pendingBroadcast = null;
+    }
+   } else {
+    channelReady = false;
+    setSyncStatus('sync');
+   }
+  });
 
- // 2. Fallback polling every 3s in case Realtime isn't enabled on table
+ // Fast 1s fallback poll only when no Broadcast/Realtime event arrived recently
  pollTimer = setInterval(async () => {
-  if(!currentRoom) return;
-  const { data } = await supabaseClient
-   .from('bluff_rooms')
-   .select('*')
-   .eq('code', code)
-   .maybeSingle();
-  if(data && JSON.stringify(data) !== JSON.stringify(currentRoom)){
-   currentRoom = data;
-   renderRoom();
+  if(!currentRoom || isPolling || document.hidden) return;
+  if(Date.now() - lastSyncAt < 900) return;
+  isPolling = true;
+  try{
+   const { data } = await supabaseClient
+    .from('bluff_rooms')
+    .select('code,host_id,status,players,game_state')
+    .eq('code', code)
+    .maybeSingle();
+   if(data) applyIncomingRoom(data, 'poll');
+  } finally {
+   isPolling = false;
   }
- }, 3000);
+ }, 1000);
 }
+
+document.addEventListener('visibilitychange', async () => {
+ if(!document.hidden && currentRoom){
+  try{
+   const fresh = await fetchRoom(currentRoom.code);
+   if(fresh) applyIncomingRoom(fresh, 'poll');
+  } catch(_){}
+ }
+});
+window.addEventListener('online', async () => {
+ if(currentRoom){
+  startSync(currentRoom.code);
+  try{
+   const fresh = await fetchRoom(currentRoom.code);
+   if(fresh) applyIncomingRoom(fresh, 'poll');
+  } catch(_){}
+ }
+});
 
 async function fetchRoom(code){
  const { data, error } = await supabaseClient
   .from('bluff_rooms')
-  .select('*')
+  .select('code,host_id,status,players,game_state')
   .eq('code', code)
   .maybeSingle();
  if(error) throw error;
  return data;
 }
 
-async function updateRoomInDb(patch){
- const { data, error } = await supabaseClient
+// Optimistic local update + immediate Broadcast + background Postgres persist
+async function commitRoomUpdate(patch, nextSnapshot, isGameAction = true){
+ mutationLockUntil = Date.now() + 1800;
+ lastSyncAt = Date.now();
+ currentRoom = nextSnapshot;
+ renderRoom(isGameAction, true);
+ sendBroadcast(nextSnapshot);
+
+ const { error } = await supabaseClient
   .from('bluff_rooms')
   .update(patch)
-  .eq('code', currentRoom.code)
-  .select()
-  .single();
- if(error) throw error;
- currentRoom = data;
- renderRoom();
+  .eq('code', nextSnapshot.code);
+
+ if(error){
+  showBanner('Sync issue: ' + error.message, 'error');
+  const fresh = await fetchRoom(nextSnapshot.code);
+  if(fresh){ currentRoom = fresh; renderRoom(false, false); }
+  throw error;
+ }
 }
 
-function renderRoom(){
+function showRevealModal(reveal){
+ $('revealTitle').textContent = reveal.wasBluff ? '🚨 BLUFF CAUGHT!' : '✅ HONEST PLAY!';
+ $('revealSubtitle').textContent = reveal.text;
+ const box = $('revealCards');
+ box.innerHTML = '';
+ (reveal.cards || []).forEach((c, idx) => {
+  const isRed = c.s === '♥' || c.s === '♦';
+  const wrap = document.createElement('div');
+  wrap.className = 'flip-card';
+  wrap.innerHTML = `
+   <div class="flip-inner">
+    <div class="flip-face flip-front"><div class="play-card ${isRed?'red':'black'}">${buildCardInnerHTML(c)}</div></div>
+    <div class="flip-face flip-back">◆</div>
+   </div>`;
+  box.appendChild(wrap);
+  setTimeout(() => {
+   wrap.classList.add('flipped');
+   playSFX('flip');
+  }, 160 + idx * 120);
+ });
+ $('revealModal').classList.remove('hidden');
+}
+
+function renderRoom(playEffects = false, isLocalAction = false){
  if(!currentRoom){ showView('lobbyView'); return; }
  const players = getPlayers();
 
@@ -597,8 +1584,13 @@ function renderRoom(){
   players.forEach(p => {
    const chip = document.createElement('div');
    chip.className = 'player-chip';
-   chip.innerHTML = `<span>${p.name}${p.id === currentUser.id ? ' (You)' : ''}</span>` +
-    (p.id === currentRoom.host_id ? '<span class="host-tag">Host</span>' : '');
+   const init = escapeHtml(String(p.name || 'P').trim().charAt(0).toUpperCase());
+   chip.innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px;min-width:0">
+     <span class="avatar-dot">${init}</span>
+     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(p.name)}${p.id === currentUser.id ? ' (You)' : ''}</span>
+    </div>
+    ${p.id === currentRoom.host_id ? '<span class="host-tag">Host</span>' : ''}`;
    list.appendChild(chip);
   });
 
@@ -606,260 +1598,515 @@ function renderRoom(){
   if(isHost()){
    startBtn.classList.remove('hidden');
    startBtn.disabled = players.length < 2;
-   startBtn.textContent = players.length < 2 ? 'Waiting for 2+ players…' : `🚀 Start Game (${players.length} players)`;
+   const decks = players.length >= 6 ? '2 decks' : '1 deck';
+   startBtn.textContent = players.length < 2 ? 'Waiting for 2+ players…' : `🚀 Start Game (${players.length} players • ${decks})`;
   } else {
    startBtn.classList.add('hidden');
   }
   return;
  }
 
- // Active Game View
+ // Active 3D Game View
  showView('gameView');
  $('gameRoomCode').textContent = currentRoom.code;
  const state = getState();
  const hands = state.hands || {};
- const myHand = Array.isArray(hands[currentUser.id]) ? hands[currentUser.id] : [];
+ const rawHand = Array.isArray(hands[currentUser.id]) ? hands[currentUser.id] : [];
+ const myHand = sortCards(rawHand);
  const turnPlayer = players[state.turnIndex || 0];
- const isMyTurn = turnPlayer && turnPlayer.id === currentUser.id && !state.winner;
+ const isMyTurn = Boolean(turnPlayer && turnPlayer.id === currentUser.id && !state.winner && !state.pendingWinner);
 
- $('turnIndicator').textContent = state.winner
-  ? `🏆 ${state.winner} won the game!`
-  : (isMyTurn ? '🟢 YOUR TURN!' : `⏳ Waiting for ${turnPlayer?.name || 'player'}…`);
+ // Trigger deterministic SFX & FX once per revision
+ const rev = state.rev || 0;
+ const matchId = state.matchId || 0;
+ if(matchId !== lastMatchIdSounded){
+  lastMatchIdSounded = matchId;
+  lastRevSounded = -1;
+  lastRevealIdShown = null;
+  wasMyTurn = false;
+  selectedIds.clear();
+  rankManuallyChosen = false;
+ }
 
- // Opponents bar
+ if(playEffects && rev !== lastRevSounded){
+  lastRevSounded = rev;
+  const ev = state.eventType;
+  if(ev === 'bluff'){
+   playSFX('bluff');
+   triggerTableShake();
+  } else if(ev === 'clear'){
+   playSFX('clear');
+  } else if(ev === 'pass'){
+   playSFX('pass');
+  } else if(ev === 'play' || ev === 'pending_win'){
+   playSFX('throw');
+   spawnThrowFX(state.lastPlay?.playerId === currentUser.id, state.lastPlay?.cards?.length || 1);
+  } else if(ev === 'start'){
+   playSFX('start');
+  } else if(ev === 'win'){
+   playSFX('win');
+  }
+  if(isMyTurn && !wasMyTurn && !isLocalAction && ev !== 'start'){
+   setTimeout(() => playSFX('turn'), 180);
+  }
+ }
+ wasMyTurn = isMyTurn;
+
+ if(playEffects && state.lastReveal && state.lastReveal.id !== lastRevealIdShown){
+  lastRevealIdShown = state.lastReveal.id;
+  showRevealModal(state.lastReveal);
+ }
+
+ // Top Turn Indicator
+ const turnEl = $('turnIndicator');
+ turnEl.className = 'turn-pill';
+ if(state.winner){
+  turnEl.classList.add('win');
+  turnEl.textContent = `🏆 ${state.winner} won!`;
+ } else if(state.pendingWinner){
+  turnEl.classList.add('win');
+  turnEl.textContent = state.pendingWinner.playerId === currentUser.id
+   ? '⏳ Waiting for others to accept or call Bluff…'
+   : `🔥 ${state.pendingWinner.playerName} played last card!`;
+ } else if(isMyTurn){
+  turnEl.classList.add('my-turn');
+  turnEl.textContent = '🟢 YOUR TURN';
+ } else {
+  turnEl.textContent = `⏳ ${turnPlayer?.name || 'Player'}'s turn`;
+ }
+
+ const deckCount = state.deckCount || 1;
+ const passTarget = Math.max(1, players.length - 1);
+ $('deckBadge').textContent = deckCount === 2 ? '2 Decks (104)' : '1 Deck (52)';
+ $('discardBadge').textContent = `Cleared: ${state.clearedCount || 0}`;
+ $('passBadge').textContent = `Passes: ${state.passCount || 0}/${passTarget}`;
+
+ // Opponent Seats with Mini Card Stacks & Action Bubbles
  const oppBar = $('opponentsBar');
  oppBar.innerHTML = '';
  players.forEach((p, idx) => {
   const count = (hands[p.id] || []).length;
-  const pill = document.createElement('div');
-  pill.className = 'opp-pill' + (idx === state.turnIndex && !state.winner ? ' active-turn' : '');
-  pill.textContent = `${p.name}${p.id === currentUser.id ? ' (You)' : ''}: ${count} 🃏`;
-  oppBar.appendChild(pill);
+  const seat = document.createElement('div');
+  seat.className = 'seat-badge' + (idx === state.turnIndex && !state.winner && !state.pendingWinner ? ' active-turn' : '');
+  const miniCount = Math.min(count, 4);
+  let stackHtml = '';
+  for(let m=0;m<miniCount;m++){
+   stackHtml += `<span class="mini-card" style="left:${m*4}px;top:${Math.abs(m-1.5)*1}px;transform:rotate(${(m-1.5)*7}deg)"></span>`;
+  }
+  let bubbleHtml = '';
+  if(state.pendingWinner?.playerId === p.id){
+   bubbleHtml = `<span class="seat-bubble last">LAST!</span>`;
+  } else if(state.lastPlay?.playerId === p.id && state.eventType !== 'pass'){
+   bubbleHtml = `<span class="seat-bubble">${state.lastPlay.cards.length}×${state.lastPlay.declaredRank}</span>`;
+  } else if(state.lastActorId === p.id && state.eventType === 'pass'){
+   bubbleHtml = `<span class="seat-bubble pass">PASS</span>`;
+  }
+  const init = escapeHtml(String(p.name || 'P').trim().charAt(0).toUpperCase());
+  seat.innerHTML = `
+   ${bubbleHtml}
+   <div class="seat-avatar">${init}</div>
+   <div class="seat-info">
+    <div class="seat-name">${escapeHtml(p.name)}${p.id === currentUser.id ? ' (You)' : ''}</div>
+    <div class="seat-sub">${count} card${count===1?'':'s'}</div>
+   </div>
+   <div class="mini-stack">${stackHtml}</div>`;
+  oppBar.appendChild(seat);
  });
 
- // Center pile
+ // Center 3D Pile Stack
  const pile = Array.isArray(state.pile) ? state.pile : [];
  const pileStack = $('pileStack');
  pileStack.innerHTML = '';
- const showBacks = Math.min(pile.length, 6);
+ const showBacks = Math.min(pile.length, 9);
  for(let i = 0; i < showBacks; i++){
   const back = document.createElement('div');
-  back.className = 'card-back';
+  back.className = 'card-back-3d';
+  const offset = i - (showBacks - 1)/2;
+  back.style.transform = `translate3d(${offset * 5}px, ${-i * 2.2}px, 0) rotate(${offset * 6.5}deg)`;
   pileStack.appendChild(back);
  }
  $('pileInfo').textContent = pile.length
-  ? `${pile.length} card(s) in pile` + (state.declaredRank ? ` • Claimed: ${state.declaredRank}` : '')
-  : 'Pile is empty — play any rank to start!';
- $('lastActionText').textContent = state.lastAction || '';
+  ? `${pile.length} card${pile.length===1?'':'s'} in pile` + (state.declaredRank ? ` • Claimed: ${state.declaredRank}` : ' • Leftover starter pile')
+  : 'Pile is empty — play any rank!';
+ $('lastActionPill').textContent = state.lastAction || 'Ready to play';
 
- // My hand
+ // Prune selected IDs that are no longer in hand
+ const validIds = new Set(myHand.map((c,i) => getCardKey(c,i)));
+ for(const id of Array.from(selectedIds)){
+  if(!validIds.has(id)) selectedIds.delete(id);
+ }
+
+ // My Hand — Curved 3D Fan (switches to compact grid above 12 cards)
  $('myCardCount').textContent = myHand.length;
  const handEl = $('myHand');
  handEl.innerHTML = '';
+ const isCompact = myHand.length > 12;
+ handEl.classList.toggle('compact', isCompact);
+
+ const isMobile = window.innerWidth <= 720;
+ const n = myHand.length;
+ const overlapPx = n > 1 ? (isMobile ? Math.max(-34, Math.min(-14, -(n - 4) * 5)) : Math.max(-32, Math.min(-8, -(n - 5) * 4))) : 0;
+
  myHand.forEach((card, idx) => {
+  const key = getCardKey(card, idx);
   const isRed = card.s === '♥' || card.s === '♦';
+  const isSel = selectedIds.has(key);
   const div = document.createElement('div');
-  div.className = 'play-card' + (isRed ? ' red' : '') + (selectedIndices.has(idx) ? ' selected' : '');
-  div.innerHTML = `<div>${card.r}${card.s}</div><div class="suit-mid">${card.s}</div><div style="text-align:right">${card.r}</div>`;
+  div.className = 'play-card ' + (isRed ? 'red' : 'black') + (isSel ? ' selected' : '');
+  div.innerHTML = buildCardInnerHTML(card);
+
+  if(!isCompact){
+   const mid = (n - 1) / 2;
+   const dist = idx - mid;
+   const maxAngle = Math.min(26, n * 3.1);
+   const rot = n > 1 ? (dist / Math.max(mid, 1)) * (maxAngle / 2) : 0;
+   const archY = Math.pow(dist, 2) * (isMobile ? 0.9 : 1.15);
+   if(idx > 0) div.style.marginLeft = `${overlapPx}px`;
+   div.style.zIndex = String(idx + 1);
+   div.style.transform = isSel
+    ? `translate3d(0, -20px, 0) rotate(0deg) scale(1.09)`
+    : `translate3d(0, ${archY}px, 0) rotate(${rot}deg)`;
+  } else {
+   div.style.marginLeft = '0px';
+   div.style.transform = isSel ? `translate3d(0, -10px, 0) scale(1.07)` : 'none';
+  }
+
   div.addEventListener('click', () => {
-   if(selectedIndices.has(idx)) selectedIndices.delete(idx);
-   else selectedIndices.add(idx);
-   renderRoom();
+   playSFX('select');
+   const wasEmpty = selectedIds.size === 0;
+   if(selectedIds.has(key)) selectedIds.delete(key);
+   else selectedIds.add(key);
+
+   // Auto-suggest rank when picking first card on an unlocked round
+   const canChooseRank = !state.declaredRank || !state.lastPlay;
+   if(wasEmpty && selectedIds.size === 1 && canChooseRank && !rankManuallyChosen){
+    $('declareRank').value = card.r;
+   }
+   renderRoom(false, true);
   });
   handEl.appendChild(div);
  });
 
- // Buttons state
- $('playCardsBtn').disabled = !isMyTurn || selectedIndices.size === 0;
- $('passBtn').disabled = !isMyTurn || !state.lastPlay;
- $('bluffBtn').disabled = !isMyTurn || !state.lastPlay || state.lastPlay.playerId === currentUser.id;
-
+ // Controls
  const declareSelect = $('declareRank');
- if(state.declaredRank && state.pile?.length > 0){
+ const lockRank = Boolean(state.declaredRank && pile.length > 0 && state.lastPlay);
+ if(lockRank){
   declareSelect.value = state.declaredRank;
   declareSelect.disabled = true;
  } else {
-  declareSelect.disabled = false;
+  declareSelect.disabled = Boolean(state.winner || state.pendingWinner);
+ }
+
+ const canCallBluff = !state.winner && Boolean(state.lastPlay) && state.lastPlay.playerId !== currentUser.id;
+ const playBtn = $('playCardsBtn');
+ const passBtn = $('passBtn');
+ const bluffBtn = $('bluffBtn');
+ const rematchBtn = $('rematchBtn');
+
+ playBtn.disabled = !isMyTurn || selectedIds.size === 0;
+ const activeClaim = lockRank ? state.declaredRank : declareSelect.value;
+ playBtn.textContent = selectedIds.size > 0
+  ? `🃏 Play ${selectedIds.size} × ${activeClaim}`
+  : '🃏 Play Selected';
+
+ bluffBtn.disabled = !canCallBluff;
+ bluffBtn.classList.toggle('pulse-call', Boolean(state.pendingWinner && canCallBluff));
+
+ if(state.pendingWinner){
+  const isOp = state.pendingWinner.playerId !== currentUser.id;
+  passBtn.textContent = '👏 Accept Win';
+  passBtn.disabled = !isOp;
+ } else {
+  passBtn.textContent = '⏭️ Pass';
+  passBtn.disabled = !isMyTurn || !state.lastPlay;
  }
 
  const winBox = $('winnerBox');
  if(state.winner){
-  winBox.textContent = `🎉 Game Over! ${state.winner} emptied their hand and won!`;
+  winBox.textContent = `🎉 Game Over! ${state.winner} discarded all cards and won!`;
   winBox.classList.remove('hidden');
+  rematchBtn.classList.toggle('hidden', !isHost());
+  playBtn.classList.add('hidden');
+  passBtn.classList.add('hidden');
+  bluffBtn.classList.add('hidden');
  } else {
   winBox.classList.add('hidden');
+  rematchBtn.classList.add('hidden');
+  playBtn.classList.remove('hidden');
+  passBtn.classList.remove('hidden');
+  bluffBtn.classList.remove('hidden');
  }
 
  $('gameLog').textContent = state.lastAction || 'Select cards and play your turn.';
 }
 
+/* ======== ROOM & GAME ACTIONS ======== */
 async function createRoom(){
  hideBanner();
- const code = String(Math.floor(1000 + Math.random() * 9000));
- const initialPlayers = [{ id: currentUser.id, name: currentName }];
+ ensureAudio();
+ $('createRoomBtn').disabled = true;
  try{
-  const { data, error } = await supabaseClient
-   .from('bluff_rooms')
-   .insert({
-    code,
-    host_id: currentUser.id,
-    status: 'waiting',
-    players: initialPlayers,
-    game_state: {}
-   })
-   .select()
-   .single();
-  if(error) throw error;
+  let data = null;
+  for(let attempt = 0; attempt < 3; attempt++){
+   const code = String(Math.floor(1000 + Math.random() * 9000));
+   const res = await supabaseClient
+    .from('bluff_rooms')
+    .insert({ code, host_id: currentUser.id, status: 'waiting', players: [{ id: currentUser.id, name: currentName }], game_state: {} })
+    .select('code,host_id,status,players,game_state')
+    .single();
+   if(!res.error){ data = res.data; break; }
+   if(res.error.code !== '23505') throw res.error;
+  }
+  if(!data) throw new Error('Could not generate a unique room code. Try again.');
+  playSFX('select');
   currentRoom = data;
-  saveActiveRoom(code);
-  startSync(code);
-  renderRoom();
+  saveActiveRoom(data.code);
+  startSync(data.code);
+  renderRoom(false, true);
  } catch(err){
   showBanner('Could not create room: ' + err.message, 'error');
+ } finally {
+  $('createRoomBtn').disabled = false;
  }
 }
 
 async function joinRoom(code){
  hideBanner();
+ ensureAudio();
  code = String(code || '').trim();
- if(code.length !== 4){
-  showBanner('Please enter a valid 4-digit room code.', 'error');
-  return;
- }
+ if(code.length !== 4){ showBanner('Please enter a valid 4-digit room code.', 'error'); return; }
+ $('joinRoomBtn').disabled = true;
  try{
   const room = await fetchRoom(code);
-  if(!room){
-   showBanner(`Room ${code} not found. Check the code and try again.`, 'error');
-   return;
-  }
-  const players = Array.isArray(room.players) ? room.players : [];
-  const alreadyIn = players.some(p => p.id === currentUser.id);
-  if(!alreadyIn){
-   if(room.status !== 'waiting'){
-    showBanner('That game has already started.', 'error');
-    return;
-   }
+  if(!room){ showBanner(`Room ${code} not found.`, 'error'); return; }
+  const players = Array.isArray(room.players) ? [...room.players] : [];
+  let updated = room;
+  let shouldBroadcast = false;
+
+  if(!players.some(p => p.id === currentUser.id)){
+   if(room.status !== 'waiting'){ showBanner('That game has already started.', 'error'); return; }
    players.push({ id: currentUser.id, name: currentName });
+   mutationLockUntil = Date.now() + 1800;
    const { data, error } = await supabaseClient
     .from('bluff_rooms')
     .update({ players })
     .eq('code', code)
-    .select()
+    .select('code,host_id,status,players,game_state')
     .single();
    if(error) throw error;
-   currentRoom = data;
-  } else {
-   currentRoom = room;
+   updated = data;
+   shouldBroadcast = true;
   }
+
+  playSFX('select');
+  currentRoom = updated;
   saveActiveRoom(code);
-  startSync(code);
-  renderRoom();
+  startSync(code, shouldBroadcast ? updated : null);
+  renderRoom(false, true);
  } catch(err){
   showBanner('Could not join room: ' + err.message, 'error');
+ } finally {
+  $('joinRoomBtn').disabled = false;
  }
 }
 
 async function startGame(){
- if(!currentRoom) return;
- // Re-fetch latest room state first so player list is fresh
- const fresh = await fetchRoom(currentRoom.code);
- if(fresh) currentRoom = fresh;
+ if(!currentRoom || isBusy) return;
+ ensureAudio();
  const players = getPlayers();
- if(players.length < 2){
-  showBanner('Need at least 2 players to start.', 'error');
-  return;
- }
- const deck = buildDeck();
- const hands = {};
- players.forEach(p => { hands[p.id] = []; });
- deck.forEach((card, i) => {
-  const target = players[i % players.length].id;
-  hands[target].push(card);
- });
- selectedIndices.clear();
+ if(players.length < 2){ showBanner('Need at least 2 players to start.', 'error'); return; }
+
+ isBusy = true;
  try{
-  await updateRoomInDb({
-   status: 'playing',
-   game_state: {
-    hands,
-    pile: [],
-    turnIndex: 0,
-    declaredRank: null,
-    lastPlay: null,
-    lastAction: `Game started! ${players[0].name} goes first.`,
-    winner: null
-   }
+  const deckCount = players.length >= 6 ? 2 : 1;
+  const deck = buildDeck(deckCount);
+  const perPlayer = Math.floor(deck.length / players.length);
+  const hands = {};
+  let cursor = 0;
+  players.forEach(p => {
+   hands[p.id] = sortCards(deck.slice(cursor, cursor + perPlayer));
+   cursor += perPlayer;
   });
+  const leftoverPile = deck.slice(cursor);
+
+  const game_state = {
+   matchId: Date.now(),
+   rev: 1,
+   eventType: 'start',
+   deckCount,
+   hands,
+   pile: leftoverPile,
+   clearedCount: 0,
+   passCount: 0,
+   turnIndex: 0,
+   declaredRank: null,
+   lastPlay: null,
+   lastActorId: null,
+   lastReveal: null,
+   pendingWinner: null,
+   lastAction: `Game started (${deckCount} deck${deckCount>1?'s':''})! ${leftoverPile.length ? leftoverPile.length+' leftover in center. ' : ''}${players[0].name} goes first.`,
+   winner: null
+  };
+  selectedIds.clear();
+  rankManuallyChosen = false;
+  const nextSnap = { ...currentRoom, status: 'playing', game_state };
+  await commitRoomUpdate({ status: 'playing', game_state }, nextSnap, true);
  } catch(err){
   showBanner('Could not start game: ' + err.message, 'error');
+ } finally {
+  isBusy = false;
  }
 }
 
 async function playSelectedCards(){
- if(!currentRoom || selectedIndices.size === 0) return;
- const players = getPlayers();
- const state = structuredClone(getState());
- const myHand = state.hands[currentUser.id] || [];
- const indices = Array.from(selectedIndices).sort((a,b) => b - a);
- const playedCards = [];
- indices.forEach(i => {
-  if(myHand[i]) playedCards.push(myHand.splice(i, 1)[0]);
- });
- state.hands[currentUser.id] = myHand;
- state.pile = [...(state.pile || []), ...playedCards];
- const declared = state.declaredRank || $('declareRank').value;
- state.declaredRank = declared;
- state.lastPlay = { playerId: currentUser.id, playerName: currentName, cards: playedCards, declaredRank: declared };
- state.lastAction = `${currentName} played ${playedCards.length} card(s) claiming ${declared}.`;
+ if(!currentRoom || selectedIds.size === 0 || isBusy) return;
+ isBusy = true;
+ try{
+  const players = getPlayers();
+  const state = cloneObj(getState());
+  const myHand = sortCards(state.hands[currentUser.id] || []);
+  const playedCards = [];
+  const remaining = [];
+  myHand.forEach((c, idx) => {
+   if(selectedIds.has(getCardKey(c, idx))) playedCards.push(c);
+   else remaining.push(c);
+  });
+  if(playedCards.length === 0) return;
 
- if(myHand.length === 0){
-  state.winner = currentName;
- } else {
-  state.turnIndex = ((state.turnIndex || 0) + 1) % players.length;
+  const lockRank = Boolean(state.declaredRank && state.pile?.length > 0 && state.lastPlay);
+  const declared = lockRank ? state.declaredRank : $('declareRank').value;
+
+  state.rev = (state.rev || 0) + 1;
+  state.hands[currentUser.id] = remaining;
+  state.pile = [...(state.pile || []), ...playedCards];
+  state.declaredRank = declared;
+  state.passCount = 0;
+  state.lastActorId = currentUser.id;
+  state.lastPlay = { playerId: currentUser.id, playerName: currentName, cards: playedCards, declaredRank: declared };
+
+  if(remaining.length === 0){
+   state.pendingWinner = { playerId: currentUser.id, playerName: currentName };
+   state.eventType = 'pending_win';
+   state.turnIndex = ((state.turnIndex || 0) + 1) % players.length;
+   state.lastAction = `${currentName} played their last ${playedCards.length} card(s) claiming ${declared}! Bluff or Accept Win?`;
+  } else {
+   state.eventType = 'play';
+   state.turnIndex = ((state.turnIndex || 0) + 1) % players.length;
+   state.lastAction = `${currentName} played ${playedCards.length} card${playedCards.length>1?'s':''} claiming ${declared}.`;
+  }
+
+  selectedIds.clear();
+  rankManuallyChosen = false;
+  await commitRoomUpdate({ game_state: state }, { ...currentRoom, game_state: state }, true);
+ } finally {
+  isBusy = false;
  }
- selectedIndices.clear();
- await updateRoomInDb({ game_state: state });
 }
 
 async function passTurn(){
- const players = getPlayers();
- const state = structuredClone(getState());
- state.turnIndex = ((state.turnIndex || 0) + 1) % players.length;
- state.lastAction = `${currentName} passed.`;
- await updateRoomInDb({ game_state: state });
+ if(!currentRoom || isBusy) return;
+ isBusy = true;
+ try{
+  const players = getPlayers();
+  const state = cloneObj(getState());
+  state.rev = (state.rev || 0) + 1;
+
+  if(state.pendingWinner){
+   state.winner = state.pendingWinner.playerName;
+   state.pendingWinner = null;
+   state.eventType = 'win';
+   state.lastAction = `${currentName} accepted — ${state.winner} wins!`;
+  } else {
+   state.passCount = (state.passCount || 0) + 1;
+   state.lastActorId = currentUser.id;
+   const passTarget = Math.max(1, players.length - 1);
+
+   if(state.passCount >= passTarget){
+    const cleared = state.pile?.length || 0;
+    state.clearedCount = (state.clearedCount || 0) + cleared;
+    state.pile = [];
+    state.declaredRank = null;
+    state.passCount = 0;
+    const starterIdx = state.lastPlay ? players.findIndex(p => p.id === state.lastPlay.playerId) : 0;
+    state.turnIndex = starterIdx >= 0 ? starterIdx : 0;
+    state.lastPlay = null;
+    state.eventType = 'clear';
+    state.lastAction = `Round cleared (${cleared} card${cleared===1?'':'s'})! ${players[state.turnIndex].name} leads a new round.`;
+   } else {
+    state.turnIndex = ((state.turnIndex || 0) + 1) % players.length;
+    state.eventType = 'pass';
+    state.lastAction = `${currentName} passed (${state.passCount}/${passTarget}).`;
+   }
+  }
+  await commitRoomUpdate({ game_state: state }, { ...currentRoom, game_state: state }, true);
+ } finally {
+  isBusy = false;
+ }
 }
 
 async function callBluff(){
- const players = getPlayers();
- const state = structuredClone(getState());
- if(!state.lastPlay) return;
- const { playerId, playerName, cards, declaredRank } = state.lastPlay;
- const wasBluff = cards.some(c => c.r !== declaredRank);
- const pile = state.pile || [];
- let loserId, loserName;
- if(wasBluff){
-  loserId = playerId;
-  loserName = playerName;
-  state.lastAction = `🚨 BLUFF CAUGHT! ${playerName} lied about ${declaredRank} and takes ${pile.length} cards!`;
- } else {
-  loserId = currentUser.id;
-  loserName = currentName;
-  state.lastAction = `❌ Wrong call! ${playerName} told the truth (${declaredRank}). ${currentName} takes ${pile.length} cards!`;
+ if(!currentRoom || isBusy) return;
+ const prev = getState();
+ if(!prev.lastPlay || prev.lastPlay.playerId === currentUser.id) return;
+ isBusy = true;
+ try{
+  const players = getPlayers();
+  const state = cloneObj(prev);
+  const { playerId, playerName, cards, declaredRank } = state.lastPlay;
+  const wasBluff = cards.some(c => c.r !== declaredRank);
+  const pile = state.pile || [];
+  let loserId, text;
+
+  state.rev = (state.rev || 0) + 1;
+  state.lastActorId = currentUser.id;
+
+  if(wasBluff){
+   loserId = playerId;
+   text = `${playerName} lied about ${declaredRank} and takes all ${pile.length} cards!`;
+   state.lastAction = `🚨 BLUFF CAUGHT! ${text}`;
+   state.pendingWinner = null;
+   state.eventType = 'bluff';
+   const nextIdx = players.findIndex(p => p.id === currentUser.id);
+   state.turnIndex = nextIdx >= 0 ? nextIdx : 0;
+  } else {
+   loserId = currentUser.id;
+   text = `${playerName} told the truth (${declaredRank})! ${currentName} takes ${pile.length} cards!`;
+   if(state.pendingWinner && state.pendingWinner.playerId === playerId){
+    state.winner = playerName;
+    state.pendingWinner = null;
+    state.eventType = 'win';
+    state.lastAction = `✅ Honest final play! ${playerName} wins the game!`;
+   } else {
+    state.eventType = 'bluff';
+    state.lastAction = `❌ Wrong call! ${text}`;
+    const nextIdx = players.findIndex(p => p.id === playerId);
+    state.turnIndex = nextIdx >= 0 ? nextIdx : 0;
+   }
+  }
+
+  state.hands[loserId] = sortCards([...(state.hands[loserId] || []), ...pile]);
+  state.pile = [];
+  state.declaredRank = null;
+  state.passCount = 0;
+  state.lastPlay = null;
+  state.lastReveal = { id: Date.now(), wasBluff, cards, text };
+
+  await commitRoomUpdate({ game_state: state }, { ...currentRoom, game_state: state }, true);
+ } finally {
+  isBusy = false;
  }
- state.hands[loserId] = [...(state.hands[loserId] || []), ...pile];
- state.pile = [];
- state.declaredRank = null;
- state.lastPlay = null;
- const winnerIdx = players.findIndex(p => p.id === (wasBluff ? currentUser.id : playerId));
- state.turnIndex = winnerIdx >= 0 ? winnerIdx : 0;
- await updateRoomInDb({ game_state: state });
 }
 
 function leaveRoom(){
  stopSync();
  saveActiveRoom(null);
  currentRoom = null;
- selectedIndices.clear();
+ selectedIds.clear();
+ rankManuallyChosen = false;
+ lastRevSounded = -1;
+ lastMatchIdSounded = 0;
+ lastRevealIdShown = null;
+ wasMyTurn = false;
  hideBanner();
  showView('lobbyView');
 }
@@ -868,56 +2115,79 @@ async function initAuth(){
  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true }
  });
-
- supabaseClient.auth.onAuthStateChange((event, session) => {
-  if(event === 'SIGNED_OUT'){
-   window.location.href = 'auth.html';
-  }
+ supabaseClient.auth.onAuthStateChange((event) => {
+  if(event === 'SIGNED_OUT') window.location.href = 'auth.html';
  });
 
  const { data: { session } } = await supabaseClient.auth.getSession();
- if(!session?.user){
-  window.location.href = 'auth.html';
-  return;
- }
+ if(!session?.user){ window.location.href = 'auth.html'; return; }
  currentUser = session.user;
 
  const { data: profile } = await supabaseClient
-  .from('profiles')
-  .select('display_name')
-  .eq('id', currentUser.id)
-  .maybeSingle();
-
+  .from('profiles').select('display_name').eq('id', currentUser.id).maybeSingle();
  currentName = profile?.display_name || currentUser.email?.split('@')[0] || 'Player';
  $('userLabel').textContent = `👤 ${currentName}`;
 
- // Restore room after page refresh
  const savedCode = sessionStorage.getItem(ROOM_KEY);
- if(savedCode){
-  await joinRoom(savedCode);
- } else {
-  showView('lobbyView');
- }
+ if(savedCode) await joinRoom(savedCode);
+ else showView('lobbyView');
 }
+
+/* ======== EVENT BINDINGS ======== */
+$('soundToggleBtn').addEventListener('click', () => {
+ soundEnabled = !soundEnabled;
+ const btn = $('soundToggleBtn');
+ btn.textContent = soundEnabled ? '🔊 SFX' : '🔇 Muted';
+ btn.classList.toggle('sound-on', soundEnabled);
+ if(soundEnabled) playSFX('select');
+});
+
+$('rulesBtn').addEventListener('click', () => $('rulesModal').classList.remove('hidden'));
+$('closeRulesBtn').addEventListener('click', () => $('rulesModal').classList.add('hidden'));
+$('closeRevealBtn').addEventListener('click', () => $('revealModal').classList.add('hidden'));
+$('rulesModal').addEventListener('click', e => { if(e.target === $('rulesModal')) $('rulesModal').classList.add('hidden'); });
+$('revealModal').addEventListener('click', e => { if(e.target === $('revealModal')) $('revealModal').classList.add('hidden'); });
+
+$('declareRank').addEventListener('change', () => {
+ rankManuallyChosen = true;
+ if(currentRoom && currentRoom.status === 'playing') renderRoom(false, true);
+});
+
+$('copyCodeBtn').addEventListener('click', async () => {
+ const code = $('displayRoomCode').textContent;
+ try{
+  await navigator.clipboard.writeText(code);
+  $('copyCodeBtn').textContent = '✓ Copied';
+  setTimeout(() => { $('copyCodeBtn').textContent = '📋 Copy'; }, 1400);
+ } catch(_){}
+});
+
+$('joinCodeInput').addEventListener('keydown', e => {
+ if(e.key === 'Enter') joinRoom($('joinCodeInput').value);
+});
 
 $('createRoomBtn').addEventListener('click', createRoom);
 $('joinRoomBtn').addEventListener('click', () => joinRoom($('joinCodeInput').value));
 $('refreshRoomBtn').addEventListener('click', async () => {
  if(!currentRoom) return;
  const fresh = await fetchRoom(currentRoom.code);
- if(fresh){ currentRoom = fresh; renderRoom(); }
+ if(fresh) applyIncomingRoom(fresh, 'poll');
 });
 $('startGameBtn').addEventListener('click', startGame);
+$('rematchBtn').addEventListener('click', startGame);
 $('leaveRoomBtn').addEventListener('click', leaveRoom);
 $('leaveGameBtn').addEventListener('click', leaveRoom);
 $('playCardsBtn').addEventListener('click', playSelectedCards);
 $('passBtn').addEventListener('click', passTurn);
 $('bluffBtn').addEventListener('click', callBluff);
 $('signOutBtn').addEventListener('click', async () => {
- stopSync();
- saveActiveRoom(null);
+ stopSync(); saveActiveRoom(null);
  await supabaseClient.auth.signOut();
  window.location.href = 'auth.html';
+});
+
+window.addEventListener('resize', () => {
+ if(currentRoom && currentRoom.status === 'playing') renderRoom(false, false);
 });
 
 initAuth();
