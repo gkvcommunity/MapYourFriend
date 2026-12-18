@@ -845,15 +845,19 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  border:0!important;
 }
 .pin-container{
+ position:relative;
  display:flex;
  flex-direction:column;
  align-items:center;
- transform:translate(-50%,-100%);
+ /* Center horizontally, put the bottom of the pointer tip at (0,0) */
+ transform:translate(-50%, -100%);
+ transform-origin:bottom center;
  pointer-events:auto;
  transition:transform .15s ease;
+ width:max-content;
 }
 .pin-container:hover{
- transform:translate(-50%,-105%) scale(1.1);
+ transform:translate(-50%, -100%) scale(1.1);
  z-index:999;
 }
 .pin-head{
@@ -900,7 +904,12 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  border-top-color:#d97706;
 }
 .pin-label{
- margin-top:1.5px;
+ /* Positioned below the tip so it NEVER shifts the pin tip upward */
+ position:absolute;
+ top:100%;
+ left:50%;
+ transform:translateX(-50%);
+ margin-top:2px;
  background:rgba(15,23,42,.92);
  color:#ffffff;
  font:600 9.5px/1.1 'Plus Jakarta Sans',sans-serif;
