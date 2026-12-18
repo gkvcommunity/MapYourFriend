@@ -2076,19 +2076,20 @@ async function handleSignOut(){
 $('signOutButton').addEventListener('click', handleSignOut);
 $('headerSignOut').addEventListener('click', handleSignOut);
 
-/* ---------- Subtle Tactile Map Sound Effects (Web Audio API) ---------- */
+/* ---------- Crisp, Audible Map & UI Sound Effects (Web Audio API) ---------- */
 (function initMapSFX() {
  const prefKey = 'map_sfx_muted';
  const btn = $('sfxToggleBtn');
  const icon = $('sfxIcon');
  let isMuted = localStorage.getItem(prefKey) === 'true';
  let sfxCtx = null;
+ let masterGain = null;
  let lastPanSound = 0;
 
  function updateSfxUI() {
   if (!icon || !btn) return;
   icon.textContent = isMuted ? '🔇' : '🔊';
-  btn.title = isMuted ? 'Unmute map sound effects' : 'Mute map sound effects';
+  btn.title = isMuted ? 'Unmute sound effects' : 'Mute sound effects';
  }
 
  function getCtx() {
@@ -2097,6 +2098,17 @@ $('headerSignOut').addEventListener('click', handleSignOut);
    const AudioCtx = window.AudioContext || window.webkitAudioContext;
    if (!AudioCtx) return null;
    sfxCtx = new AudioCtx();
+
+   // Master boost + limiter so sounds are loud & clear on phones without clipping
+   const comp = sfxCtx.createDynamicsCompressor();
+   comp.threshold.value = -10;
+   comp.ratio.value = 6;
+
+   masterGain = sfxCtx.createGain();
+   masterGain.gain.value = 0.9; // Overall loudness (0.0 to 1.0)
+
+   masterGain.connect(comp);
+   comp.connect(sfxCtx.destination);
   }
   if (sfxCtx.state === 'suspended') {
    sfxCtx.resume().catch(() => {});
@@ -2104,80 +2116,141 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   return sfxCtx;
  }
 
+ // Warm, crisp tactile click for every button
+ function playButtonClick() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(620, now);
+  osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.32, now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(now);
+  osc.stop(now + 0.06);
+ }
+
+ // Layered airy whoosh + pitch chime for zooming
  function playZoomSound(isZoomIn = true) {
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
+
+  // Tonal sweep
   const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
+  const oscGain = ctx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(isZoomIn ? 260 : 380, now);
-  osc.frequency.exponentialRampToValueAtTime(isZoomIn ? 420 : 210, now + 0.09);
+  osc.frequency.setValueAtTime(isZoomIn ? 240 : 480, now);
+  osc.frequency.exponentialRampToValueAtTime(isZoomIn ? 520 : 210, now + 0.13);
 
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.045, now + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+  oscGain.gain.setValueAtTime(0.001, now);
+  oscGain.gain.linearRampToValueAtTime(0.28, now + 0.02);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
-  osc.connect(gain);
-  gain.connect(ctx.destination);
+  osc.connect(oscGain);
+  oscGain.connect(masterGain);
   osc.start(now);
-  osc.stop(now + 0.12);
+  osc.stop(now + 0.16);
+
+  // Airy whoosh texture
+  const bufSize = Math.floor(ctx.sampleRate * 0.1);
+  const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+   data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = buf;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(isZoomIn ? 700 : 1200, now);
+  filter.frequency.exponentialRampToValueAtTime(isZoomIn ? 1400 : 500, now + 0.1);
+  filter.Q.value = 1.5;
+
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(0.18, now);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+  noise.connect(filter);
+  filter.connect(nGain);
+  nGain.connect(masterGain);
+  noise.start(now);
  }
 
+ // Clear muffled paper-slide brush when dragging/panning
  function playPanSound() {
   const nowMs = Date.now();
-  if (nowMs - lastPanSound < 180) return;
+  if (nowMs - lastPanSound < 150) return;
   lastPanSound = nowMs;
 
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
 
-  const bufferSize = ctx.sampleRate * 0.06;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-   data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  const bufSize = Math.floor(ctx.sampleRate * 0.075);
+  const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+   data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
   }
 
   const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
+  noise.buffer = buf;
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
-  filter.frequency.value = 600;
-  filter.Q.value = 1.2;
+  filter.frequency.value = 520;
+  filter.Q.value = 1.0;
 
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.025, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+  gain.gain.setValueAtTime(0.22, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
 
   noise.connect(filter);
   filter.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(masterGain);
   noise.start(now);
  }
 
+ // Crisp bubbly double-tone pop when opening a friend's pin
  function playPopSound() {
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime;
+
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(520, now);
-  osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(420, now);
+  osc.frequency.exponentialRampToValueAtTime(860, now + 0.07);
 
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.055, now + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.36, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(masterGain);
   osc.start(now);
-  osc.stop(now + 0.1);
+  osc.stop(now + 0.13);
  }
 
+ // Play click on EVERY button, nav link pill, and friend row
+ document.addEventListener('pointerdown', (e) => {
+  const target = e.target.closest('button, a.nav-pill, .friend, .file-btn');
+  if (!target || target.id === 'sfxToggleBtn') return;
+  playButtonClick();
+ }, { passive: true });
+
+ // Mute / Unmute toggle
  if (btn) {
   btn.addEventListener('click', (e) => {
    e.stopPropagation();
@@ -2188,6 +2261,7 @@ $('headerSignOut').addEventListener('click', handleSignOut);
   });
  }
 
+ // Hook into Leaflet map events
  let prevZoom = map.getZoom();
  map.on('zoomend', () => {
   const z = map.getZoom();
