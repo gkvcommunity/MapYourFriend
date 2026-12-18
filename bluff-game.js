@@ -1,7 +1,7 @@
 /* ==========================================================================
    BLUFF 3D ULTRA — bluff-game.js
    Supabase Auth, Ultra-Fast Broadcast + Realtime + Rev-Gated Poll Sync,
-   Strict Bluff Rules, Optimistic Locks & Full Audio/FX/3D Card Wiring
+   Strict Bluff Rules, Optimistic Locks, Presence Invites & Audio/FX Wiring
    ========================================================================== */
 
 (function (global) {
@@ -274,7 +274,6 @@
         const sameHost = currentRoom.host_id === incoming.host_id;
         if (samePlayers && sameHost) return;
       } else if (currentRoom.status === 'playing' && incoming.status === 'waiting') {
-        // Ignore stale waiting snapshots after game started
         if (nextMatch <= prevMatch) return;
       }
     }
@@ -335,7 +334,6 @@
         }
       });
 
-    // Lightweight 1-second fallback poll gated by lastSyncAt and rev
     pollTimer = setInterval(async () => {
       if (!currentRoom || isPolling || isLeaving || document.hidden) return;
       if (Date.now() - lastSyncAt < 950) return;
@@ -390,7 +388,6 @@
     const { data, error } = await query.select('code');
 
     if (error) {
-      // Fallback retry without JSONB filter if PostgREST rejects it
       if (expectedRev !== null && expectedRev > 0) {
         const retry = await supabaseClient
           .from('bluff_rooms')
@@ -617,6 +614,8 @@
           startBtn.classList.add('hidden');
         }
       }
+
+      renderInviteFriends();
       return;
     }
 
@@ -637,7 +636,6 @@
     const rev = Number(state.rev || 0);
     const matchId = Number(state.matchId || 0);
 
-    // High-stakes tension mode (8+ pile cards or final-card showdown)
     const highTension = !state.winner && (pile.length >= 8 || Boolean(state.pendingWinner));
     setTension(highTension, pile.length);
     setAudioMode(state.winner ? 'victory' : 'game');
@@ -645,7 +643,6 @@
     const tableOuter = $('tableOuter');
     if (tableOuter) tableOuter.classList.toggle('tension-glow', highTension);
 
-    // Reset per-match trackers when a new match / rematch starts
     if (matchId !== lastMatchIdSounded) {
       lastMatchIdSounded = matchId;
       lastRevSounded = -1;
@@ -658,7 +655,6 @@
       closeRevealModal();
     }
 
-    // Play deterministic Audio + Canvas FX once per revision
     const fx = FX();
     if (playEffects && rev !== lastRevSounded) {
       lastRevSounded = rev;
@@ -722,20 +718,17 @@
     }
     wasMyTurn = isMyTurn;
 
-    // Only open Bluff reveal modal for the CURRENT revision (prevents stale popup on refresh)
     if (playEffects && state.lastReveal && Number(state.lastReveal.rev) === rev && rev !== lastRevealRevShown) {
       lastRevealRevShown = rev;
       showRevealModal(state.lastReveal);
     }
 
-    // Only rebuild table & hand DOM when revision / match / roster actually changes
     const pSig = players.map((p) => `${p.id}:${p.name}`).join('|');
     if (matchId !== lastTableMatchRendered || rev !== lastTableRevRendered || pSig !== lastPlayersSig) {
       lastTableMatchRendered = matchId;
       lastTableRevRendered = rev;
       lastPlayersSig = pSig;
 
-      // Turn Pill
       const turnEl = $('turnIndicator');
       if (turnEl) {
         turnEl.className = 'turn-pill';
@@ -755,7 +748,6 @@
         }
       }
 
-      // Meta Badges
       const deckCount = state.deckCount === 2 ? 2 : 1;
       const passTarget = Math.max(1, players.length - 1);
       const deckBadge = $('deckBadge');
@@ -765,7 +757,6 @@
       if (discardBadge) discardBadge.textContent = `Cleared: ${state.clearedCount || 0}`;
       if (passBadge) passBadge.textContent = `Passes: ${state.passCount || 0}/${passTarget}`;
 
-      // Opponent Seats
       const oppBar = $('opponentsBar');
       if (oppBar) {
         oppBar.innerHTML = '';
@@ -804,7 +795,6 @@
         });
       }
 
-      // Center 3D Discard Pile (slam-animate only newest card when pile grows)
       const pileStack = $('pileStack');
       if (pileStack) {
         const pileChanged = pile.length !== lastPileCountRendered;
@@ -836,7 +826,6 @@
         lastActionPill.textContent = state.lastAction || 'Ready to play';
       }
 
-      // Prune stale selected card IDs
       const validIds = new Set(myHand.map((c, i) => cardKey(c, i)));
       Array.from(selectedIds).forEach((id) => {
         if (!validIds.has(id)) selectedIds.delete(id);
@@ -845,7 +834,6 @@
       const myCardCount = $('myCardCount');
       if (myCardCount) myCardCount.textContent = String(myHand.length);
 
-      // Build Curved 3D Holographic Hand
       const handEl = $('myHand');
       const cardsApi = Cards();
       if (handEl && cardsApi) {
@@ -894,7 +882,6 @@
               haptic(6);
             }
 
-            // Auto-suggest declared rank when picking first card of an open round
             const canChooseRank = !state.declaredRank || !state.lastPlay;
             if (wasEmpty && willSelect && canChooseRank && !rankManuallyChosen) {
               const sel = $('declareRank');
@@ -1039,7 +1026,6 @@
     isBusy = true;
 
     try {
-      // Pull fresh room if no recent push so late joiners are included
       if (Date.now() - lastSyncAt > 1200) {
         try {
           const fresh = await fetchRoom(currentRoom.code);
@@ -1175,7 +1161,6 @@
     const players = getPlayers();
     const prevRev = Number(prevState.rev || 0);
 
-    // Guard valid action
     if (prevState.pendingWinner) {
       if (prevState.pendingWinner.playerId === currentUser.id) return;
       const existingAcc = Array.isArray(prevState.pendingWinner.acceptedBy) ? prevState.pendingWinner.acceptedBy : [];
@@ -1446,11 +1431,18 @@
     const userLabel = $('userLabel');
     if (userLabel) userLabel.textContent = `👤 ${currentName}`;
 
+    startInvitePresence();
+
+    const urlRoom = new URLSearchParams(global.location.search).get('room');
     let savedCode = null;
     try { savedCode = sessionStorage.getItem(ROOM_KEY); } catch (_) {}
 
-    if (savedCode) {
-      await joinRoom(savedCode, true);
+    const targetCode = urlRoom || savedCode;
+    if (targetCode) {
+      await joinRoom(targetCode, !urlRoom);
+      if (urlRoom && global.history?.replaceState) {
+        global.history.replaceState({}, '', global.location.pathname);
+      }
     } else {
       setAudioMode('lobby');
       showView('lobbyView');
@@ -1464,7 +1456,6 @@
       cardsApi.onNotice((msg, type) => showBanner(msg, type, 2800));
     }
 
-    // Drag threshold guard on curved hand tray so sliding doesn't mis-select cards
     const handEl = $('myHand');
     if (handEl) {
       handEl.addEventListener('pointerdown', (e) => {
@@ -1484,7 +1475,6 @@
       handEl.addEventListener('pointercancel', endDrag, { passive: true });
     }
 
-    // Lobby & Waiting controls
     const createBtn = $('createRoomBtn');
     if (createBtn) createBtn.addEventListener('click', createRoom);
 
@@ -1548,7 +1538,6 @@
     const leaveGameBtn = $('leaveGameBtn');
     if (leaveGameBtn) leaveGameBtn.addEventListener('click', leaveRoom);
 
-    // Game Action Dock
     const declareSelect = $('declareRank');
     if (declareSelect) {
       declareSelect.addEventListener('change', () => {
@@ -1576,7 +1565,6 @@
       });
     }
 
-    // Rules & Reveal Modals
     const rulesBtn = $('rulesBtn');
     const rulesModal = $('rulesModal');
     const closeRulesBtn = $('closeRulesBtn');
@@ -1604,7 +1592,6 @@
       });
     }
 
-    // Escape closes active popovers/modals
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (rulesModal) rulesModal.classList.add('hidden');
@@ -1614,7 +1601,6 @@
       if (pop) pop.classList.add('hidden');
     });
 
-    // Sign Out
     const signOutBtn = $('signOutBtn');
     if (signOutBtn) {
       signOutBtn.addEventListener('click', async () => {
@@ -1629,7 +1615,6 @@
       });
     }
 
-    // Re-sync cleanly on tab return & network reconnect
     document.addEventListener('visibilitychange', async () => {
       if (!document.hidden && currentRoom && !isLeaving) {
         try {
@@ -1654,6 +1639,125 @@
         refreshHandFanGeometry();
       }
     }, { passive: true });
+  }
+
+  /* ---------- Online Friends Presence & Direct Room Invites ---------- */
+  let inviteChannel = null;
+  const onlineFriendIds = new Set();
+  let myNetworkFriends = [];
+
+  function renderInviteFriends() {
+    const list = $('inviteFriendsList');
+    const countEl = $('waitingOnlineCount');
+    if (!list || !currentRoom) return;
+
+    const alreadyInRoom = new Set(getPlayers().map((p) => p.id));
+    const onlineList = myNetworkFriends.filter(
+      (f) => onlineFriendIds.has(f.id) && f.id !== currentUser?.id && !alreadyInRoom.has(f.id)
+    );
+
+    if (countEl) countEl.textContent = `${onlineList.length} online`;
+
+    list.innerHTML = '';
+    if (onlineList.length === 0) {
+      list.textContent = 'No other friends online right now.';
+      return;
+    }
+
+    onlineList.forEach((friend) => {
+      const name = friend.display_name || friend.name || 'Friend';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'nav-pill';
+      btn.style.cssText = 'background:rgba(16,185,129,.18);border-color:rgba(52,211,153,.55);color:#ecfdf5;padding:6px 11px';
+      btn.textContent = `📨 Invite ${name}`;
+      btn.addEventListener('click', () => sendGameInvite(friend.id, name, btn));
+      list.appendChild(btn);
+    });
+  }
+
+  async function sendGameInvite(toUserId, toName, btn) {
+    if (!inviteChannel || !currentRoom || !currentUser) return;
+    playSfx('select');
+    btn.disabled = true;
+    btn.textContent = `✓ Invited ${toName}`;
+
+    await inviteChannel.send({
+      type: 'broadcast',
+      event: 'game_invite',
+      payload: {
+        toUserId,
+        fromUserId: currentUser.id,
+        fromName: currentName,
+        roomCode: currentRoom.code,
+        sentAt: Date.now()
+      }
+    }).catch(() => {});
+
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = `📨 Invite ${toName}`;
+    }, 5000);
+  }
+
+  async function startInvitePresence() {
+    if (!supabaseClient || !currentUser) return;
+    try {
+      const { data: profs } = await supabaseClient
+        .from('profiles')
+        .select('id, display_name')
+        .neq('id', currentUser.id);
+      if (Array.isArray(profs)) myNetworkFriends = profs;
+    } catch (_) {}
+
+    inviteChannel = supabaseClient.channel('map-network-presence', {
+      config: {
+        presence: { key: currentUser.id },
+        broadcast: { self: false, ack: false }
+      }
+    });
+
+    inviteChannel
+      .on('presence', { event: 'sync' }, () => {
+        onlineFriendIds.clear();
+        const state = inviteChannel.presenceState();
+        Object.keys(state).forEach((uid) => onlineFriendIds.add(uid));
+        renderInviteFriends();
+      })
+      .on('broadcast', { event: 'game_invite' }, ({ payload }) => {
+        if (!payload || payload.toUserId !== currentUser.id) return;
+        showIncomingInvitePopup(payload);
+      })
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await inviteChannel.track({ online_at: new Date().toISOString(), page: 'bluff' });
+        }
+      });
+  }
+
+  function showIncomingInvitePopup(invite) {
+    const existing = document.getElementById('gameInviteToast');
+    if (existing) existing.remove();
+    playSfx('turn');
+    haptic([40, 30, 60]);
+
+    const toast = document.createElement('div');
+    toast.id = 'gameInviteToast';
+    toast.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:400;width:min(92vw,360px);background:linear-gradient(180deg,#172440,#0b1220);border:1.5px solid #fde047;border-radius:16px;padding:12px 14px;box-shadow:0 18px 46px rgba(0,0,0,.88);color:#fff;font-size:13px';
+    toast.innerHTML =
+      `<div style="font-weight:800;margin-bottom:8px">🃏 ${escapeHtml(invite.fromName)} invited you to Bluff (#${escapeHtml(invite.roomCode)})</div>` +
+      `<div style="display:flex;gap:8px">` +
+        `<button type="button" id="acceptInviteBtn" class="btn btn-success" style="padding:8px">✓ Accept</button>` +
+        `<button type="button" id="declineInviteBtn" class="btn btn-ghost" style="padding:8px">Ignore</button>` +
+      `</div>`;
+    document.body.appendChild(toast);
+
+    toast.querySelector('#acceptInviteBtn').addEventListener('click', async () => {
+      toast.remove();
+      await joinRoom(invite.roomCode, false);
+    });
+    toast.querySelector('#declineInviteBtn').addEventListener('click', () => toast.remove());
+    setTimeout(() => toast.remove(), 25000);
   }
 
   /* ---------- Start ---------- */
