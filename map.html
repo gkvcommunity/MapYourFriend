@@ -974,39 +974,40 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  filter:brightness(1.06);
 }
 
-/* Floating Ambient Music Toggle Button */
-.music-fab{
+/* Subtle, Unobtrusive Sound Effects Mute Button */
+.sfx-fab{
  position:fixed;
- right:14px;
- bottom:calc(18px + env(safe-area-inset-bottom,0px));
- z-index:1200;
+ right:10px;
+ bottom:calc(10px + env(safe-area-inset-bottom,0px));
+ z-index:900;
  margin:0;
  padding:0;
- width:44px;
- height:44px;
+ width:28px;
+ height:28px;
  border-radius:50%;
- border:1px solid rgba(251,191,36,.45);
- background:rgba(11,18,32,.9);
- color:#fef08a;
- font-size:18px;
+ border:1px solid rgba(15,23,42,.12);
+ background:rgba(255,255,255,.55);
+ color:#475569;
+ font-size:12px;
+ line-height:1;
  display:grid;
  place-items:center;
  cursor:pointer;
- box-shadow:0 8px 20px rgba(0,0,0,.35);
- backdrop-filter:blur(8px);
- -webkit-backdrop-filter:blur(8px);
- transition:transform .15s ease,border-color .2s ease,box-shadow .2s ease;
+ opacity:.45;
+ box-shadow:none;
+ backdrop-filter:blur(4px);
+ -webkit-backdrop-filter:blur(4px);
+ transition:opacity .2s ease,background .2s ease,transform .12s ease;
 }
-.music-fab:hover:not(:disabled){
- filter:brightness(1.08);
- box-shadow:0 10px 24px rgba(0,0,0,.42);
+.sfx-fab:hover:not(:disabled),
+.sfx-fab:active:not(:disabled){
+ opacity:.95;
+ background:rgba(255,255,255,.92);
+ filter:none;
+ box-shadow:0 2px 8px rgba(15,23,42,.12);
 }
-.music-fab:active:not(:disabled){
- transform:scale(.92);
-}
-.music-fab.playing{
- border-color:#34d399;
- box-shadow:0 0 14px rgba(16,185,129,.38),0 8px 20px rgba(0,0,0,.35);
+.sfx-fab:active:not(:disabled){
+ transform:scale(.9);
 }
 
 .site-credit{
@@ -1211,9 +1212,9 @@ hr{border:0;border-top:1px solid var(--border);margin:18px 0}
  </div>
 </div>
 
-<!-- Floating Calm Background Music Toggle -->
-<button type="button" id="musicToggleBtn" class="music-fab" aria-label="Toggle calm background music" title="Toggle Music">
- <span id="musicIcon">🔇</span>
+<!-- Subtle, Small Mute/Unmute Toggle for Map Sound Effects -->
+<button type="button" id="sfxToggleBtn" class="sfx-fab" aria-label="Toggle map sound effects" title="Mute / unmute map sounds">
+ <span id="sfxIcon">🔊</span>
 </button>
 
 <footer class="site-credit">
@@ -1322,143 +1323,6 @@ function renderAvatarContent(container, person){
   container.textContent = initials(person?.display_name);
  }
 }
-
-/* ---------- Calm Ambient Background Music (Web Audio API) ---------- */
-(function initCalmMapMusic() {
- const btn = $('musicToggleBtn');
- const icon = $('musicIcon');
- if (!btn) return;
-
- const prefKey = 'map_music_muted';
- let userMuted = localStorage.getItem(prefKey) === 'true';
- let ctx = null;
- let master = null;
- let isPlaying = false;
- let chordTimer = null;
-
- const chords = [
-  [130.81, 164.81, 196.00, 246.94], // Cmaj7
-  [110.00, 130.81, 164.81, 196.00], // Am7
-  [174.61, 220.00, 261.63, 329.63], // Fmaj7
-  [146.83, 174.61, 220.00, 261.63]  // Dm7
- ];
- let chordIndex = 0;
-
- function updateUI() {
-  icon.textContent = isPlaying ? '🎵' : '🔇';
-  btn.classList.toggle('playing', isPlaying);
- }
-
- function ensureAudio() {
-  if (ctx) return;
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  ctx = new AudioCtx();
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 520;
-
-  master = ctx.createGain();
-  master.gain.value = 0.0;
-
-  filter.connect(master);
-  master.connect(ctx.destination);
-  master._filter = filter;
- }
-
- function playSoftChord() {
-  if (!isPlaying || !ctx) return;
-  const now = ctx.currentTime;
-  const freqs = chords[chordIndex % chords.length];
-  chordIndex++;
-
-  freqs.forEach((freq, i) => {
-   const osc = ctx.createOscillator();
-   const gain = ctx.createGain();
-   osc.type = i === 0 ? 'sine' : 'triangle';
-   osc.frequency.setValueAtTime(freq, now);
-
-   gain.gain.setValueAtTime(0.0001, now);
-   gain.gain.exponentialRampToValueAtTime(i === 0 ? 0.09 : 0.035, now + 2.2);
-   gain.gain.exponentialRampToValueAtTime(0.0001, now + 6.8);
-
-   osc.connect(gain);
-   gain.connect(master._filter);
-   osc.start(now);
-   osc.stop(now + 7.2);
-  });
-
-  if (Math.random() > 0.35) {
-   const chimeOsc = ctx.createOscillator();
-   const chimeGain = ctx.createGain();
-   const noteFreq = freqs[Math.floor(Math.random() * freqs.length)] * 2;
-   const t = now + 1.8 + Math.random() * 1.5;
-
-   chimeOsc.type = 'sine';
-   chimeOsc.frequency.setValueAtTime(noteFreq, t);
-   chimeGain.gain.setValueAtTime(0.0001, t);
-   chimeGain.gain.exponentialRampToValueAtTime(0.025, t + 0.15);
-   chimeGain.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
-
-   chimeOsc.connect(chimeGain);
-   chimeGain.connect(master._filter);
-   chimeOsc.start(t);
-   chimeOsc.stop(t + 3.5);
-  }
-
-  chordTimer = setTimeout(playSoftChord, 6200);
- }
-
- function startMusic() {
-  ensureAudio();
-  if (ctx.state === 'suspended') {
-   ctx.resume().catch(() => {});
-  }
-  if (isPlaying) return;
-  isPlaying = true;
-  const now = ctx.currentTime;
-  master.gain.cancelScheduledValues(now);
-  master.gain.setValueAtTime(master.gain.value || 0.0001, now);
-  master.gain.linearRampToValueAtTime(0.35, now + 1.4);
-  playSoftChord();
-  updateUI();
- }
-
- function stopMusic() {
-  isPlaying = false;
-  clearTimeout(chordTimer);
-  if (ctx && master) {
-   const now = ctx.currentTime;
-   master.gain.cancelScheduledValues(now);
-   master.gain.setValueAtTime(master.gain.value, now);
-   master.gain.linearRampToValueAtTime(0.0, now + 0.6);
-  }
-  updateUI();
- }
-
- btn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (isPlaying) {
-   userMuted = true;
-   localStorage.setItem(prefKey, 'true');
-   stopMusic();
-  } else {
-   userMuted = false;
-   localStorage.setItem(prefKey, 'false');
-   startMusic();
-  }
- });
-
- const unlock = () => {
-  if (!userMuted && !isPlaying) startMusic();
-  document.removeEventListener('pointerdown', unlock);
-  document.removeEventListener('keydown', unlock);
- };
- document.addEventListener('pointerdown', unlock, { passive: true });
- document.addEventListener('keydown', unlock);
-
- updateUI();
-})();
 
 /* ---------- Live Online Friends Presence & Bluff Invite Listener ---------- */
 function renderOnlineFriendsBar(){
@@ -2211,6 +2075,132 @@ async function handleSignOut(){
 
 $('signOutButton').addEventListener('click', handleSignOut);
 $('headerSignOut').addEventListener('click', handleSignOut);
+
+/* ---------- Subtle Tactile Map Sound Effects (Web Audio API) ---------- */
+(function initMapSFX() {
+ const prefKey = 'map_sfx_muted';
+ const btn = $('sfxToggleBtn');
+ const icon = $('sfxIcon');
+ let isMuted = localStorage.getItem(prefKey) === 'true';
+ let sfxCtx = null;
+ let lastPanSound = 0;
+
+ function updateSfxUI() {
+  if (!icon || !btn) return;
+  icon.textContent = isMuted ? '🔇' : '🔊';
+  btn.title = isMuted ? 'Unmute map sound effects' : 'Mute map sound effects';
+ }
+
+ function getCtx() {
+  if (isMuted) return null;
+  if (!sfxCtx) {
+   const AudioCtx = window.AudioContext || window.webkitAudioContext;
+   if (!AudioCtx) return null;
+   sfxCtx = new AudioCtx();
+  }
+  if (sfxCtx.state === 'suspended') {
+   sfxCtx.resume().catch(() => {});
+  }
+  return sfxCtx;
+ }
+
+ function playZoomSound(isZoomIn = true) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(isZoomIn ? 260 : 380, now);
+  osc.frequency.exponentialRampToValueAtTime(isZoomIn ? 420 : 210, now + 0.09);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.045, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.12);
+ }
+
+ function playPanSound() {
+  const nowMs = Date.now();
+  if (nowMs - lastPanSound < 180) return;
+  lastPanSound = nowMs;
+
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  const bufferSize = ctx.sampleRate * 0.06;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+   data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 600;
+  filter.Q.value = 1.2;
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.025, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  noise.start(now);
+ }
+
+ function playPopSound() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(520, now);
+  osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.055, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.1);
+ }
+
+ if (btn) {
+  btn.addEventListener('click', (e) => {
+   e.stopPropagation();
+   isMuted = !isMuted;
+   localStorage.setItem(prefKey, isMuted ? 'true' : 'false');
+   updateSfxUI();
+   if (!isMuted) playPopSound();
+  });
+ }
+
+ let prevZoom = map.getZoom();
+ map.on('zoomend', () => {
+  const z = map.getZoom();
+  if (z !== prevZoom) {
+   playZoomSound(z > prevZoom);
+   prevZoom = z;
+  }
+ });
+ map.on('drag', playPanSound);
+ map.on('popupopen', playPopSound);
+
+ updateSfxUI();
+})();
 
 start();
 </script>
